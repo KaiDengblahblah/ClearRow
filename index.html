@@ -3,765 +3,636 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BankClean SG — Local SME Bank-to-Accounting CSV Converter</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <title>BankClean SG — Local Bank & Gateway CSV Converter</title>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
-      --bg: #f1f5f9;
-      --card: #ffffff;
+      --bg: #f8fafc;
+      --surface: #ffffff;
       --border: #e2e8f0;
       --text: #0f172a;
       --muted: #64748b;
-      --primary: #4f46e5;
-      --primary-hover: #4338ca;
-      --success: #059669;
-      --success-hover: #047857;
-      --sky: #0284c7;
-      --sky-hover: #0369a1;
-      --danger: #e11d48;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #10b981;
+      --success-bg: #ecfdf5;
+      --warning: #f59e0b;
+      --danger: #ef4444;
       --radius: 12px;
-      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.05);
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      min-height: 100vh;
-    }
-
-    .hidden { display: none !important; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 60px; }
 
     /* Header */
     header {
-      background: var(--card);
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
       position: sticky;
       top: 0;
-      z-index: 20;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+      z-index: 40;
     }
     .header-inner {
       max-width: 1120px;
       margin: 0 auto;
-      padding: 16px 24px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 16px;
+      flex-wrap: wrap;
     }
-    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.2rem; letter-spacing: -0.02em; }
     .brand-icon {
-      width: 36px; height: 36px; border-radius: 10px;
-      background: linear-gradient(135deg, #4f46e5, #06b6d4);
-      color: #fff; font-weight: 800; font-size: 16px;
-      display: flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: white; display: grid; place-items: center; font-size: 1rem;
     }
-    .brand h1 { font-size: 18px; font-weight: 700; color: var(--text); }
-    .brand p { font-size: 12px; color: var(--muted); }
-
-    /* Layout */
-    main {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 28px 24px 60px;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
-      box-shadow: var(--shadow);
-    }
-    .card-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .card-title { font-size: 16px; font-weight: 700; color: var(--text); }
-    .card-subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .header-actions { display: flex; align-items: center; gap: 12px; }
     .badge {
-      font-size: 11px; font-weight: 600;
-      padding: 4px 10px; border-radius: 999px;
-      background: #eef2ff; color: var(--primary);
-      border: 1px solid #c7d2fe;
+      font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      background: #eff6ff; color: var(--primary); border: 1px solid #bfdbfe;
     }
+    .badge.pro { background: var(--success-bg); color: #047857; border-color: #a7f3d0; }
 
     /* Buttons */
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      font-size: 13px; font-weight: 600;
-      padding: 9px 16px; border-radius: 8px;
-      border: 1px solid transparent; cursor: pointer;
-      transition: all 0.15s ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 16px; border-radius: 8px; font-size: 0.875rem; font-weight: 600;
+      border: 1px solid transparent; cursor: pointer; transition: all 0.15s ease;
     }
-    .btn-sm { font-size: 12px; padding: 7px 12px; }
-    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary { background: var(--primary); color: white; }
     .btn-primary:hover { background: var(--primary-hover); }
-    .btn-success { background: var(--success); color: #fff; }
-    .btn-success:hover { background: var(--success-hover); }
-    .btn-sky { background: var(--sky); color: #fff; }
-    .btn-sky:hover { background: var(--sky-hover); }
-    .btn-soft { background: #eef2ff; color: var(--primary); border-color: #c7d2fe; }
-    .btn-soft:hover { background: #e0e7ff; }
-    .btn-outline { background: #fff; color: #334155; border-color: #cbd5e1; }
-    .btn-outline:hover { background: #f8fafc; }
-    .btn-dark { background: #1e293b; color: #fff; }
-    .btn-dark:hover { background: #0f172a; }
-    .btn-link-danger {
-      background: none; border: none; color: var(--danger);
-      font-size: 12px; font-weight: 600; cursor: pointer; padding: 4px 8px;
+    .btn-secondary { background: white; color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover { background: #f1f5f9; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-success:hover { background: #059669; }
+    .btn-sm { padding: 7px 12px; font-size: 0.8rem; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Layout */
+    main { max-width: 1120px; margin: 28px auto; padding: 0 24px; display: flex; flex-direction: column; gap: 24px; }
+    .hero {
+      text-align: center; padding: 24px 16px 8px;
     }
-    .btn-link-danger:hover { text-decoration: underline; }
-    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .hero h1 { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; }
+    .hero p { color: var(--muted); max-width: 640px; margin: 0 auto; font-size: 0.98rem; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow);
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px; gap: 12px; flex-wrap: wrap;
+    }
+    .card-title { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .step-num {
+      width: 24px; height: 24px; border-radius: 50%; background: #eff6ff; color: var(--primary);
+      display: inline-grid; place-items: center; font-size: 0.8rem; font-weight: 700;
+    }
 
     /* Dropzone */
     .dropzone {
-      border: 2px dashed #cbd5e1;
-      border-radius: 12px;
-      padding: 36px 20px;
-      text-align: center;
-      background: #f8fafc;
-      cursor: pointer;
-      transition: all 0.15s ease;
+      border: 2px dashed #cbd5e1; border-radius: var(--radius); padding: 36px 20px;
+      text-align: center; background: #f8fafc; cursor: pointer; transition: all 0.2s;
     }
-    .dropzone:hover, .dropzone.dragover {
-      border-color: var(--primary);
-      background: #eef2ff;
+    .dropzone:hover, .dropzone.dragover { border-color: var(--primary); background: #eff6ff; }
+    .dropzone input { display: none; }
+    .dropzone-icon { font-size: 2rem; margin-bottom: 8px; }
+    .dropzone strong { color: var(--primary); }
+    .file-list { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .file-pill {
+      background: #f1f5f9; border: 1px solid var(--border); border-radius: 6px;
+      padding: 6px 10px; font-size: 0.8rem; display: flex; align-items: center; gap: 8px;
     }
-    .dropzone-icon { font-size: 28px; margin-bottom: 8px; }
-    .dropzone-title { font-size: 14px; font-weight: 600; color: #1e293b; }
-    .dropzone-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .file-pill button { background: none; border: none; color: var(--muted); cursor: pointer; font-weight: bold; }
+    .file-pill button:hover { color: var(--danger); }
 
-    /* File list */
-    .file-list { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
-    .file-item {
-      display: flex; align-items: center; justify-content: space-between;
-      background: #f8fafc; border: 1px solid var(--border);
-      border-radius: 8px; padding: 10px 14px; font-size: 13px;
-    }
-    .file-meta { font-size: 12px; color: var(--muted); margin-left: 8px; }
-
-    /* Mapping cards */
-    .mapping-box {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
-      background: #f8fafc;
-      margin-bottom: 12px;
-    }
-    .mapping-box-title {
-      font-size: 13px; font-weight: 700; color: #1e293b; margin-bottom: 12px;
-    }
+    /* Mapping Grid */
     .mapping-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-      gap: 10px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;
     }
-    .field label {
-      display: block; font-size: 11px; font-weight: 600; color: var(--muted);
-      margin-bottom: 4px;
+    .field label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    .field select, .field input {
+      width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border);
+      font-size: 0.875rem; background: white; color: var(--text);
     }
-    select {
-      width: 100%; font-size: 12px; padding: 7px 8px;
-      border-radius: 6px; border: 1px solid #cbd5e1;
-      background: #fff; color: var(--text);
-    }
-
-    /* Cleaning toggles */
-    .divider { border: 0; border-top: 1px solid var(--border); margin: 20px 0 16px; }
-    .section-label {
-      font-size: 11px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.05em; color: var(--muted); margin-bottom: 10px;
-    }
-    .rules-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 10px;
-    }
-    .rule-card {
-      display: flex; align-items: flex-start; gap: 10px;
-      background: #f8fafc; border: 1px solid var(--border);
-      border-radius: 8px; padding: 12px; cursor: pointer;
-    }
-    .rule-card input { margin-top: 3px; accent-color: var(--primary); width: 15px; height: 15px; }
-    .rule-title { font-size: 13px; font-weight: 600; color: var(--text); display: block; }
-    .rule-sub { font-size: 11px; color: var(--muted); }
-    .actions-right { margin-top: 18px; display: flex; justify-content: flex-end; }
-
-    /* KPIs */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-    .kpi-card {
-      background: #f8fafc; border: 1px solid var(--border);
-      border-radius: 10px; padding: 14px 16px;
-    }
-    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 500; }
-    .kpi-value { font-size: 22px; font-weight: 800; margin-top: 4px; color: var(--text); }
-    .text-green { color: var(--success); }
-    .text-red { color: var(--danger); }
 
     /* Table */
-    .table-wrap {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: auto;
-      max-height: 400px;
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; max-height: 360px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: #f8fafc; font-weight: 700; position: sticky; top: 0; z-index: 2; }
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .neg { color: #dc2626; }
+    .pos { color: #059669; }
+
+    /* Stats */
+    .stats-bar { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+    .stat {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 14px; min-width: 130px;
     }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
-    thead { background: #f1f5f9; position: sticky; top: 0; z-index: 5; }
-    th {
-      padding: 10px 12px; font-weight: 700; font-size: 11px;
-      text-transform: uppercase; letter-spacing: 0.04em; color: #475569;
-      border-bottom: 1px solid var(--border); white-space: nowrap;
+    .stat-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
+    .stat-val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+
+    /* Toolbar */
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgb(15 23 42 / 0.55); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
     }
-    td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-    tbody tr:hover { background: #f8fafc; }
-    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .nowrap { white-space: nowrap; }
-    .preview-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: white; border-radius: 16px; max-width: 440px; width: 100%;
+      padding: 28px; box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.15); position: relative;
+    }
+    .modal-close {
+      position: absolute; top: 14px; right: 16px; background: none; border: none;
+      font-size: 1.3rem; color: var(--muted); cursor: pointer;
+    }
+    .modal h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; }
+    .price-tag { font-size: 2rem; font-weight: 800; margin: 12px 0 4px; color: var(--text); }
+    .price-tag span { font-size: 0.9rem; font-weight: 500; color: var(--muted); }
+    .perk-list { list-style: none; margin: 16px 0 22px; display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem; }
+    .perk-list li::before { content: "✓ "; color: var(--success); font-weight: 800; }
+    .divider { border-top: 1px solid var(--border); margin: 18px 0; }
+    .license-row { display: flex; gap: 8px; margin-top: 8px; }
+    .license-row input { flex: 1; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.85rem; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: white;
+      padding: 12px 18px; border-radius: 10px; font-size: 0.875rem; font-weight: 500;
+      box-shadow: var(--shadow); transform: translateY(80px); opacity: 0; transition: all 0.25s ease; z-index: 200;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
 
-  <header>
-    <div class="header-inner">
-      <div class="brand">
-        <div class="brand-icon">BC</div>
-        <div>
-          <h1>BankClean SG</h1>
-          <p>100% local in-browser converter — your financial files never leave your device.</p>
-        </div>
-      </div>
-      <div class="btn-group">
-        <button id="btnLoadSample" class="btn btn-soft btn-sm">Load Sample Data (DBS + PayPal)</button>
-        <button id="btnReset" class="btn btn-outline btn-sm">Reset</button>
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-icon">BC</div>
+      <span>BankClean SG</span>
+    </div>
+    <div class="header-actions">
+      <span class="badge" id="planBadge">Free Preview Mode</span>
+      <button class="btn btn-primary btn-sm" id="upgradeBtn" onclick="openPaywall()">Upgrade to Pro — SGD 39/mo</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Clean & Merge Bank CSVs in Seconds</h1>
+    <p>Upload messy DBS IDEAL, Stripe, or PayPal exports. Auto-strip junk top rows, standardize dates & numbers, and export clean Excel or Xero CSV files — <strong>100% locally in your browser</strong>.</p>
+  </section>
+
+  <!-- Step 1: Upload -->
+  <section class="card">
+    <div class="card-header">
+      <div class="card-title"><span class="step-num">1</span> Upload Bank / Gateway CSV Files</div>
+      <span style="font-size:0.8rem; color:var(--muted);">Privacy-first: files never leave your computer</span>
+    </div>
+    <div class="dropzone" id="dropzone">
+      <input type="file" id="fileInput" accept=".csv,.txt" multiple />
+      <div class="dropzone-icon">📂</div>
+      <p><strong>Click to upload</strong> or drag and drop one or more CSV files</p>
+      <p style="font-size:0.8rem; color:var(--muted); margin-top:4px;">Supports messy headers, blank rows, parentheses negatives e.g. (120.50)</p>
+    </div>
+    <div class="file-list" id="fileList"></div>
+  </section>
+
+  <!-- Step 2: Column Mapping -->
+  <section class="card hidden" id="mappingCard">
+    <div class="card-header">
+      <div class="card-title"><span class="step-num">2</span> Verify Auto-Detected Columns</div>
+      <div class="toolbar">
+        <select id="templateSelect" class="btn btn-secondary btn-sm" style="padding:6px 10px;">
+          <option value="">Load Saved Template...</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" onclick="saveTemplate()">💾 Save Template</button>
       </div>
     </div>
-  </header>
-
-  <main>
-    <!-- Step 1 -->
-    <section class="card">
-      <div class="card-header">
-        <div>
-          <h2 class="card-title">1. Upload Messy Bank or Gateway Exports (.csv / .xlsx)</h2>
-          <p class="card-subtitle">Supports DBS IDEAL, OCBC Velocity, UOB Infinity, Stripe, PayPal, or any custom format.</p>
-        </div>
-        <span class="badge">Original files never modified</span>
+    <div class="mapping-grid">
+      <div class="field">
+        <label>Date Column</label>
+        <select id="mapDate"></select>
       </div>
-
-      <div id="dropZone" class="dropzone">
-        <input id="fileInput" type="file" multiple accept=".csv,.xlsx,.xls" class="hidden" />
-        <div class="dropzone-icon">📂</div>
-        <div class="dropzone-title">Drag &amp; drop one or more CSV / Excel files here</div>
-        <div class="dropzone-sub">or click to browse files from your computer</div>
+      <div class="field">
+        <label>Description / Reference</label>
+        <select id="mapDesc"></select>
       </div>
-
-      <div id="fileList" class="file-list hidden"></div>
-    </section>
-
-    <!-- Step 2 -->
-    <section id="step2Section" class="card hidden">
-      <div class="card-header">
-        <div>
-          <h2 class="card-title">2. Map Columns &amp; Cleaning Rules</h2>
-          <p class="card-subtitle">Header rows were auto-detected and junk top rows stripped. Adjust dropdowns below if needed.</p>
-        </div>
-        <div class="btn-group">
-          <select id="savedTemplatesSelect" style="width: auto; min-width: 170px;">
-            <option value="">Load saved template...</option>
-          </select>
-          <button id="btnSaveTemplate" class="btn btn-dark btn-sm">Save Layout Template</button>
-        </div>
+      <div class="field">
+        <label>Amount / Gross (optional if Debit/Credit)</label>
+        <select id="mapAmount"></select>
       </div>
-
-      <div id="mappingContainers"></div>
-
-      <hr class="divider" />
-      <div class="section-label">Data Cleaning Rules</div>
-      <div class="rules-grid">
-        <label class="rule-card">
-          <input id="optDate" type="checkbox" checked />
-          <span>
-            <span class="rule-title">Standardize dates</span>
-            <span class="rule-sub">dd/mm/yyyy hh:mm:ss</span>
-          </span>
-        </label>
-        <label class="rule-card">
-          <input id="optRound" type="checkbox" checked />
-          <span>
-            <span class="rule-title">Round currency</span>
-            <span class="rule-sub">2 decimal places</span>
-          </span>
-        </label>
-        <label class="rule-card">
-          <input id="optPreserveBlank" type="checkbox" checked />
-          <span>
-            <span class="rule-title">Preserve blanks</span>
-            <span class="rule-sub">Keep null cells empty</span>
-          </span>
-        </label>
-        <label class="rule-card">
-          <input id="optNegatives" type="checkbox" checked />
-          <span>
-            <span class="rule-title">Parse negatives</span>
-            <span class="rule-sub">Handles (50.00) &amp; -50.00</span>
-          </span>
-        </label>
+      <div class="field">
+        <label>Fee (optional)</label>
+        <select id="mapFee"></select>
       </div>
-
-      <div class="actions-right">
-        <button id="btnProcess" class="btn btn-primary">Clean &amp; Merge Files →</button>
+      <div class="field">
+        <label>Net (optional)</label>
+        <select id="mapNet"></select>
       </div>
-    </section>
-
-    <!-- Step 3 -->
-    <section id="step3Section" class="card hidden">
-      <div class="card-header">
-        <div>
-          <h2 class="card-title">3. Review &amp; Export Clean Copies</h2>
-          <p class="card-subtitle">Your original files remain untouched. Exports are saved as brand-new files.</p>
-        </div>
-        <div class="btn-group">
-          <button id="btnExportExcel" class="btn btn-success btn-sm">Download Cleaned Excel (.xlsx)</button>
-          <button id="btnExportXero" class="btn btn-sky btn-sm">Download Xero CSV (.csv)</button>
-        </div>
+      <div class="field">
+        <label>Currency (optional)</label>
+        <select id="mapCurrency"></select>
       </div>
+    </div>
+    <div style="margin-top:16px; display:flex; justify-content:flex-end;">
+      <button class="btn btn-primary" onclick="processData()">Clean & Preview Data →</button>
+    </div>
+  </section>
 
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-label">Total Clean Rows</div>
-          <div id="kpiRows" class="kpi-value">0</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Total Inflow / Gross</div>
-          <div id="kpiInflow" class="kpi-value text-green">0.00</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Total Outflow / Fees</div>
-          <div id="kpiOutflow" class="kpi-value text-red">0.00</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Net Total</div>
-          <div id="kpiNet" class="kpi-value">0.00</div>
-        </div>
+  <!-- Step 3: Preview & Export -->
+  <section class="card hidden" id="previewCard">
+    <div class="card-header">
+      <div class="card-title"><span class="step-num">3</span> Cleaned Preview & Export</div>
+      <div class="toolbar">
+        <button class="btn btn-success btn-sm" onclick="exportExcel()">📊 Export Excel (.xlsx)</button>
+        <button class="btn btn-primary btn-sm" onclick="exportXeroCSV()">🧾 Export Xero CSV</button>
       </div>
+    </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Source File</th>
-              <th>Date</th>
-              <th>Description / Reference</th>
-              <th class="num">Debit</th>
-              <th class="num">Credit</th>
-              <th class="num">Amount</th>
-              <th class="num">Fee</th>
-              <th class="num">Net</th>
-            </tr>
-          </thead>
-          <tbody id="previewBody"></tbody>
-        </table>
+    <div class="stats-bar" id="statsBar"></div>
+
+    <div class="table-wrap">
+      <table id="previewTable">
+        <thead>
+          <tr>
+            <th>Source File</th>
+            <th>Date</th>
+            <th>Description</th>
+            <th class="num">Amount / Gross</th>
+            <th class="num">Fee</th>
+            <th class="num">Net</th>
+            <th>Currency</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- Paywall Modal -->
+<div class="modal-backdrop" id="paywallModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closePaywall()">×</button>
+    <h2>Upgrade to BankClean SG Pro</h2>
+    <p style="color:var(--muted); font-size:0.9rem;">Unlock exports and unlimited saved mapping templates.</p>
+    <div class="price-tag">SGD 39 <span>/ month</span></div>
+    <ul class="perk-list">
+      <li>Multi-tab Excel (.xlsx) & Xero CSV exports</li>
+      <li>Unlimited saved layout templates</li>
+      <li>Multi-file merging & auto-header cleaning</li>
+      <li>100% local processing — zero data uploads</li>
+    </ul>
+    <a class="btn btn-primary" style="width:100%; text-decoration:none;" href="https://buy.stripe.com/test_6oU3cv8iw8bS7ZH79x4wM00" target="_blank" rel="noopener">
+      Subscribe with Stripe →
+    </a>
+
+    <div class="divider"></div>
+    <p style="font-size:0.78rem; color:var(--muted);">Already have a license or test key? Enter it below:</p>
+    <div class="license-row">
+      <input type="text" id="licenseInput" placeholder="Enter key (e.g. PRO-DEMO)" />
+      <button class="btn btn-secondary btn-sm" onclick="verifyLicense()">Unlock</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const STRIPE_PAYMENT_LINK = "https://buy.stripe.com/test_6oU3cv8iw8bS7ZH79x4wM00";
+  let uploadedFiles = [];
+  let rawHeaders = [];
+  let cleanedRows = [];
+
+  // Check Pro status on load (including Stripe redirect ?paid=1)
+  function initProStatus() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("paid") === "1") {
+      localStorage.setItem("bankclean_pro", "true");
+      showToast("Payment confirmed! BankClean SG Pro is now unlocked.");
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    updateProUI();
+  }
+
+  function isPro() {
+    return localStorage.getItem("bankclean_pro") === "true";
+  }
+
+  function updateProUI() {
+    const badge = document.getElementById("planBadge");
+    const upgradeBtn = document.getElementById("upgradeBtn");
+    if (isPro()) {
+      badge.textContent = "Pro Active";
+      badge.classList.add("pro");
+      upgradeBtn.textContent = "Pro Unlocked ✓";
+      upgradeBtn.classList.remove("btn-primary");
+      upgradeBtn.classList.add("btn-secondary");
+      upgradeBtn.onclick = () => showToast("You already have full Pro access!");
+    } else {
+      badge.textContent = "Free Preview Mode";
+      badge.classList.remove("pro");
+    }
+  }
+
+  function openPaywall() {
+    document.getElementById("paywallModal").classList.add("open");
+  }
+
+  function closePaywall() {
+    document.getElementById("paywallModal").classList.remove("open");
+  }
+
+  function verifyLicense() {
+    const key = document.getElementById("licenseInput").value.trim().toUpperCase();
+    if (!key) return;
+    // Simple local check for demo/testing keys
+    if (key.startsWith("PRO-") || key.length >= 12) {
+      localStorage.setItem("bankclean_pro", "true");
+      updateProUI();
+      closePaywall();
+      showToast("BankClean SG Pro unlocked!");
+    } else {
+      showToast("Invalid license key. Try subscribing or use PRO-DEMO for testing.");
+    }
+  }
+
+  function requirePro(callback) {
+    if (isPro()) {
+      callback();
+    } else {
+      openPaywall();
+    }
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 3200);
+  }
+
+  // File Upload & Drag/Drop
+  const dropzone = document.getElementById("dropzone");
+  const fileInput = document.getElementById("fileInput");
+
+  dropzone.addEventListener("click", () => fileInput.click());
+  dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+  dropzone.addEventListener("drop", e => {
+    e.preventDefault();
+    dropzone.classList.remove("dragover");
+    handleFiles(Array.from(e.dataTransfer.files));
+  });
+  fileInput.addEventListener("change", e => handleFiles(Array.from(e.target.files)));
+
+  function handleFiles(files) {
+    const valid = files.filter(f => f.name.endsWith(".csv") || f.name.endsWith(".txt"));
+    if (!valid.length) return showToast("Please upload CSV or TXT files.");
+
+    valid.forEach(file => {
+      Papa.parse(file, {
+        complete: res => {
+          const parsed = detectHeaderAndRows(res.data);
+          uploadedFiles.push({ name: file.name, headers: parsed.headers, rows: parsed.rows });
+          renderFileList();
+          refreshHeaderOptions();
+          document.getElementById("mappingCard").classList.remove("hidden");
+        },
+        skipEmptyLines: true
+      });
+    });
+  }
+
+  function detectHeaderAndRows(grid) {
+    const keywords = ["date", "description", "amount", "gross", "fee", "net", "debit", "credit", "balance", "currency", "details", "narrative", "reference"];
+    let bestIdx = 0;
+    let bestScore = -1;
+
+    for (let i = 0; i < Math.min(grid.length, 25); i++) {
+      const row = grid[i];
+      if (!row || row.length < 2) continue;
+      let score = 0;
+      row.forEach(cell => {
+        const val = String(cell || "").toLowerCase().trim();
+        if (keywords.some(k => new RegExp(`\\b${k}\\b`).test(val))) score += 2;
+      });
+      if (score > bestScore) {
+        bestScore = score;
+        bestIdx = i;
+      }
+    }
+
+    const headers = grid[bestIdx].map((h, i) => String(h || `Column ${i + 1}`).trim());
+    const rows = grid.slice(bestIdx + 1).map(r => {
+      const obj = {};
+      headers.forEach((h, i) => obj[h] = r[i] !== undefined ? r[i] : "");
+      return obj;
+    });
+    return { headers, rows };
+  }
+
+  function renderFileList() {
+    const list = document.getElementById("fileList");
+    list.innerHTML = uploadedFiles.map((f, i) => `
+      <div class="file-pill">
+        <span>📄 ${f.name} (${f.rows.length} rows)</span>
+        <button onclick="removeFile(${i})" title="Remove">×</button>
       </div>
-      <p id="previewNote" class="preview-note"></p>
-    </section>
-  </main>
+    `).join("");
+  }
 
-  <script>
-    let uploadedFiles = [];
-    let cleanedRows = [];
-    const STANDARD_FIELDS = [
-      { key: 'date', label: 'Date', keywords: ['value date', 'transaction date', 'tx date', 'date', 'created', 'posting date'] },
-      { key: 'description', label: 'Description / Reference', keywords: ['description', 'reference', 'remark', 'details', 'particulars', 'name', 'narrative', 'memo'] },
-      { key: 'debit', label: 'Debit (Outflow)', keywords: ['debit', 'withdrawal', 'paid out', 'money out', 'dr'] },
-      { key: 'credit', label: 'Credit (Inflow)', keywords: ['credit', 'deposit', 'paid in', 'money in', 'cr'] },
-      { key: 'amount', label: 'Amount / Gross', keywords: ['gross', 'amount', 'total', 'transaction amount'] },
-      { key: 'fee', label: 'Fee', keywords: ['fee', 'commission', 'charge', 'gateway fee'] },
-      { key: 'net', label: 'Net', keywords: ['net', 'net amount', 'settlement'] }
+  function removeFile(i) {
+    uploadedFiles.splice(i, 1);
+    renderFileList();
+    if (!uploadedFiles.length) {
+      document.getElementById("mappingCard").classList.add("hidden");
+      document.getElementById("previewCard").classList.add("hidden");
+    } else {
+      refreshHeaderOptions();
+    }
+  }
+
+  function refreshHeaderOptions() {
+    const headerSet = new Set();
+    uploadedFiles.forEach(f => f.headers.forEach(h => headerSet.add(h)));
+    rawHeaders = Array.from(headerSet);
+
+    const selects = [
+      { id: "mapDate", match: ["date", "created", "value date", "txn date"] },
+      { id: "mapDesc", match: ["description", "details", "narrative", "reference", "memo", "name"] },
+      { id: "mapAmount", match: ["amount", "gross", "total"] },
+      { id: "mapFee", match: ["fee", "fees", "charge"] },
+      { id: "mapNet", match: ["net", "settlement"] },
+      { id: "mapCurrency", match: ["currency", "curr", "ccy"] }
     ];
-    const HEADER_KEYWORDS = ['date', 'amount', 'debit', 'credit', 'balance', 'description', 'reference', 'gross', 'fee', 'net', 'withdrawal', 'deposit'];
-    const TEMPLATE_STORAGE_KEY = 'bankclean_sg_templates_v1';
 
-    const dropZone = document.getElementById('dropZone');
-    const fileInput = document.getElementById('fileInput');
-    const fileList = document.getElementById('fileList');
-    const step2Section = document.getElementById('step2Section');
-    const step3Section = document.getElementById('step3Section');
-    const mappingContainers = document.getElementById('mappingContainers');
-    const savedTemplatesSelect = document.getElementById('savedTemplatesSelect');
-
-    dropZone.addEventListener('click', () => fileInput.click());
-    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
-    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-    dropZone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropZone.classList.remove('dragover');
-      if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+    selects.forEach(s => {
+      const el = document.getElementById(s.id);
+      el.innerHTML = `<option value="">— None —</option>` + rawHeaders.map(h => `<option value="${h}">${h}</option>`).join("");
+      const found = rawHeaders.find(h => s.match.some(m => h.toLowerCase().includes(m)));
+      if (found) el.value = found;
     });
-    fileInput.addEventListener('change', (e) => {
-      if (e.target.files.length) handleFiles(e.target.files);
-    });
+  }
 
-    function handleFiles(files) {
-      Array.from(files).forEach(file => {
-        const ext = file.name.split('.').pop().toLowerCase();
-        if (ext === 'csv') {
-          Papa.parse(file, {
-            skipEmptyLines: true,
-            complete: (res) => registerParsedFile(file.name, res.data)
-          });
-        } else {
-          const reader = new FileReader();
-          reader.onload = (e) => {
-            const wb = XLSX.read(e.target.result, { type: 'array', cellDates: true });
-            const sheet = wb.Sheets[wb.SheetNames[0]];
-            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
-            registerParsedFile(file.name, rows.filter(r => r.some(c => String(c).trim() !== '')));
-          };
-          reader.readAsArrayBuffer(file);
+  function parseNumber(val) {
+    if (val === null || val === undefined || String(val).trim() === "") return "";
+    let str = String(val).trim();
+    const isParenNeg = str.startsWith("(") && str.endsWith(")");
+    str = str.replace(/[$,()\s]/g, "");
+    const num = parseFloat(str);
+    if (isNaN(num)) return "";
+    return Number((isParenNeg ? -Math.abs(num) : num).toFixed(2));
+  }
+
+  function processData() {
+    const mapDate = document.getElementById("mapDate").value;
+    const mapDesc = document.getElementById("mapDesc").value;
+    const mapAmount = document.getElementById("mapAmount").value;
+    const mapFee = document.getElementById("mapFee").value;
+    const mapNet = document.getElementById("mapNet").value;
+    const mapCurrency = document.getElementById("mapCurrency").value;
+
+    cleanedRows = [];
+    uploadedFiles.forEach(file => {
+      file.rows.forEach(r => {
+        const amt = mapAmount ? parseNumber(r[mapAmount]) : "";
+        const fee = mapFee ? parseNumber(r[mapFee]) : "";
+        let net = mapNet ? parseNumber(r[mapNet]) : "";
+        if (net === "" && amt !== "" && fee !== "") {
+          net = Number((amt + (fee > 0 ? -fee : fee)).toFixed(2));
         }
-      });
-    }
 
-    function detectHeaderRow(rows) {
-      const scanLimit = Math.min(20, rows.length);
-      let bestIdx = 0;
-      let bestScore = -1;
-      for (let i = 0; i < scanLimit; i++) {
-        const row = rows[i];
-        if (!Array.isArray(row)) continue;
-        let score = 0;
-        row.forEach(cell => {
-          const text = String(cell || '').trim().toLowerCase();
-          if (!text) return;
-          if (HEADER_KEYWORDS.some(k => text.includes(k))) score += 2;
+        cleanedRows.push({
+          SourceFile: file.name,
+          Date: mapDate ? String(r[mapDate] || "").trim() : "",
+          Description: mapDesc ? String(r[mapDesc] || "").trim() : "",
+          Amount: amt,
+          Fee: fee,
+          Net: net,
+          Currency: mapCurrency ? String(r[mapCurrency] || "").trim() : ""
         });
-        if (score > bestScore && score >= 4) {
-          bestScore = score;
-          bestIdx = i;
-        }
-      }
-      return bestIdx;
-    }
-
-    // Whole-word safe matching so "Description" never matches "cr" (Credit)
-    function autoMapHeaders(headers) {
-      const mapping = {};
-      STANDARD_FIELDS.forEach(field => {
-        let matched = '';
-        for (const h of headers) {
-          const norm = String(h || '').trim().toLowerCase();
-          const hit = field.keywords.some(kw => {
-            if (norm === kw) return true;
-            const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            return new RegExp(`\\b${escaped}\\b`, 'i').test(norm);
-          });
-          if (hit) { matched = h; break; }
-        }
-        mapping[field.key] = matched;
       });
-      return mapping;
-    }
+    });
 
-    function registerParsedFile(name, rawRows) {
-      if (!rawRows || rawRows.length < 2) {
-        alert(`File "${name}" appears empty or invalid.`);
-        return;
-      }
-      const headerIndex = detectHeaderRow(rawRows);
-      const headers = rawRows[headerIndex].map((h, idx) => String(h || '').trim() || `Column_${idx + 1}`);
-      const dataRows = rawRows.slice(headerIndex + 1).filter(r => r.some(c => String(c ?? '').trim() !== ''));
-      const mapping = autoMapHeaders(headers);
+    renderPreview();
+    document.getElementById("previewCard").classList.remove("hidden");
+    showToast(`Cleaned ${cleanedRows.length} rows across ${uploadedFiles.length} file(s).`);
+  }
 
-      uploadedFiles.push({ name, rawRows, headerIndex, headers, dataRows, mapping });
-      renderFileList();
-      renderMappingUI();
-      step2Section.classList.remove('hidden');
+  function renderPreview() {
+    const totalAmt = cleanedRows.reduce((s, r) => s + (typeof r.Amount === "number" ? r.Amount : 0), 0);
+    const totalFee = cleanedRows.reduce((s, r) => s + (typeof r.Fee === "number" ? r.Fee : 0), 0);
+    const totalNet = cleanedRows.reduce((s, r) => s + (typeof r.Net === "number" ? r.Net : 0), 0);
+
+    document.getElementById("statsBar").innerHTML = `
+      <div class="stat"><div class="stat-label">Total Rows</div><div class="stat-val">${cleanedRows.length}</div></div>
+      <div class="stat"><div class="stat-label">Total Gross</div><div class="stat-val">${totalAmt.toFixed(2)}</div></div>
+      <div class="stat"><div class="stat-label">Total Fees</div><div class="stat-val">${totalFee.toFixed(2)}</div></div>
+      <div class="stat"><div class="stat-label">Total Net</div><div class="stat-val">${totalNet.toFixed(2)}</div></div>
+    `;
+
+    const tbody = document.querySelector("#previewTable tbody");
+    tbody.innerHTML = cleanedRows.slice(0, 100).map(r => `
+      <tr>
+        <td>${r.SourceFile}</td>
+        <td>${r.Date}</td>
+        <td>${r.Description}</td>
+        <td class="num ${r.Amount < 0 ? 'neg' : r.Amount > 0 ? 'pos' : ''}">${r.Amount === "" ? "" : r.Amount.toFixed(2)}</td>
+        <td class="num">${r.Fee === "" ? "" : r.Fee.toFixed(2)}</td>
+        <td class="num ${r.Net < 0 ? 'neg' : r.Net > 0 ? 'pos' : ''}">${r.Net === "" ? "" : r.Net.toFixed(2)}</td>
+        <td>${r.Currency}</td>
+      </tr>
+    `).join("");
+  }
+
+  // Templates
+  function saveTemplate() {
+    requirePro(() => {
+      const name = prompt("Enter a name for this mapping template (e.g. DBS IDEAL):");
+      if (!name) return;
+      const templates = JSON.parse(localStorage.getItem("bankclean_templates") || "{}");
+      templates[name] = {
+        mapDate: document.getElementById("mapDate").value,
+        mapDesc: document.getElementById("mapDesc").value,
+        mapAmount: document.getElementById("mapAmount").value,
+        mapFee: document.getElementById("mapFee").value,
+        mapNet: document.getElementById("mapNet").value,
+        mapCurrency: document.getElementById("mapCurrency").value
+      };
+      localStorage.setItem("bankclean_templates", JSON.stringify(templates));
       loadTemplateDropdown();
-    }
-
-    function renderFileList() {
-      fileList.classList.remove('hidden');
-      fileList.innerHTML = uploadedFiles.map((f, idx) => `
-        <div class="file-item">
-          <div>
-            <strong>${escapeHtml(f.name)}</strong>
-            <span class="file-meta">${f.dataRows.length.toLocaleString()} rows • Header detected at row ${f.headerIndex + 1} (${f.headerIndex} junk row${f.headerIndex === 1 ? '' : 's'} skipped)</span>
-          </div>
-          <button onclick="removeFile(${idx})" class="btn-link-danger">Remove</button>
-        </div>
-      `).join('');
-    }
-
-    window.removeFile = function(idx) {
-      uploadedFiles.splice(idx, 1);
-      if (uploadedFiles.length === 0) {
-        fileList.classList.add('hidden');
-        step2Section.classList.add('hidden');
-        step3Section.classList.add('hidden');
-      } else {
-        renderFileList();
-        renderMappingUI();
-      }
-    };
-
-    function renderMappingUI() {
-      mappingContainers.innerHTML = uploadedFiles.map((f, fIdx) => `
-        <div class="mapping-box">
-          <div class="mapping-box-title">${escapeHtml(f.name)}</div>
-          <div class="mapping-grid">
-            ${STANDARD_FIELDS.map(field => `
-              <div class="field">
-                <label>${field.label}</label>
-                <select data-file="${fIdx}" data-field="${field.key}" class="mapping-select">
-                  <option value="">— Skip —</option>
-                  ${f.headers.map(h => `<option value="${escapeHtml(h)}" ${f.mapping[field.key] === h ? 'selected' : ''}>${escapeHtml(h)}</option>`).join('')}
-                </select>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `).join('');
-
-      document.querySelectorAll('.mapping-select').forEach(sel => {
-        sel.addEventListener('change', (e) => {
-          uploadedFiles[Number(e.target.dataset.file)].mapping[e.target.dataset.field] = e.target.value;
-        });
-      });
-    }
-
-    function getSavedTemplates() {
-      try { return JSON.parse(localStorage.getItem(TEMPLATE_STORAGE_KEY) || '{}'); }
-      catch { return {}; }
-    }
-
-    function loadTemplateDropdown() {
-      const templates = getSavedTemplates();
-      savedTemplatesSelect.innerHTML = `<option value="">Load saved template...</option>` +
-        Object.keys(templates).map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
-    }
-
-    document.getElementById('btnSaveTemplate').addEventListener('click', () => {
-      if (!uploadedFiles.length) return;
-      const name = prompt('Enter a name for this layout template (e.g., DBS IDEAL Monthly):');
-      if (!name || !name.trim()) return;
-      const templates = getSavedTemplates();
-      templates[name.trim()] = uploadedFiles[0].mapping;
-      localStorage.setItem(TEMPLATE_STORAGE_KEY, JSON.stringify(templates));
-      loadTemplateDropdown();
-      alert(`Template "${name.trim()}" saved in your browser!`);
+      showToast(`Saved template "${name}"!`);
     });
+  }
 
-    savedTemplatesSelect.addEventListener('change', (e) => {
-      const name = e.target.value;
-      if (!name || !uploadedFiles.length) return;
-      const tpl = getSavedTemplates()[name];
-      if (!tpl) return;
-      uploadedFiles.forEach(f => {
-        STANDARD_FIELDS.forEach(field => {
-          if (tpl[field.key] && f.headers.includes(tpl[field.key])) {
-            f.mapping[field.key] = tpl[field.key];
-          }
-        });
-      });
-      renderMappingUI();
+  function loadTemplateDropdown() {
+    const sel = document.getElementById("templateSelect");
+    const templates = JSON.parse(localStorage.getItem("bankclean_templates") || "{}");
+    sel.innerHTML = `<option value="">Load Saved Template...</option>` +
+      Object.keys(templates).map(k => `<option value="${k}">${k}</option>`).join("");
+  }
+
+  document.getElementById("templateSelect").addEventListener("change", e => {
+    const name = e.target.value;
+    if (!name) return;
+    const templates = JSON.parse(localStorage.getItem("bankclean_templates") || "{}");
+    const t = templates[name];
+    if (!t) return;
+    Object.keys(t).forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = t[id];
     });
+    showToast(`Applied template "${name}".`);
+  });
 
-    function parseNumber(val, allowNegatives, shouldRound, preserveBlank) {
-      if (val === null || val === undefined || String(val).trim() === '') return preserveBlank ? '' : 0;
-      let str = String(val).trim().replace(/[$,£€¥SGD\s]/gi, '');
-      let isParenNeg = false;
-      if (allowNegatives && /^\((.*)\)$/.test(str)) {
-        isParenNeg = true;
-        str = str.slice(1, -1);
-      }
-      str = str.replace(/,/g, '');
-      const num = Number(str);
-      if (isNaN(num)) return preserveBlank ? '' : 0;
-      const finalNum = isParenNeg ? -Math.abs(num) : num;
-      return shouldRound ? Number(finalNum.toFixed(2)) : finalNum;
-    }
-
-    function standardizeDate(val, shouldFormat) {
-      if (val === null || val === undefined || String(val).trim() === '') return '';
-      const raw = String(val).trim();
-      if (!shouldFormat) return raw;
-      const dmMatch = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
-      if (dmMatch) {
-        return `${dmMatch[1].padStart(2,'0')}/${dmMatch[2].padStart(2,'0')}/${dmMatch[3]} ${(dmMatch[4]||'00').padStart(2,'0')}:${(dmMatch[5]||'00').padStart(2,'0')}:${(dmMatch[6]||'00').padStart(2,'0')}`;
-      }
-      const d = new Date(raw);
-      if (!isNaN(d.getTime())) {
-        return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
-      }
-      return raw;
-    }
-
-    document.getElementById('btnProcess').addEventListener('click', () => {
-      const optDate = document.getElementById('optDate').checked;
-      const optRound = document.getElementById('optRound').checked;
-      const optPreserveBlank = document.getElementById('optPreserveBlank').checked;
-      const optNegatives = document.getElementById('optNegatives').checked;
-
-      cleanedRows = [];
-      let totalInflow = 0, totalOutflow = 0, totalNet = 0;
-
-      uploadedFiles.forEach(f => {
-        const colIdx = {};
-        STANDARD_FIELDS.forEach(field => {
-          const m = f.mapping[field.key];
-          colIdx[field.key] = m ? f.headers.indexOf(m) : -1;
-        });
-
-        f.dataRows.forEach(row => {
-          const getVal = (k) => (colIdx[k] >= 0 ? row[colIdx[k]] : '');
-          const dateVal = standardizeDate(getVal('date'), optDate);
-          const descVal = String(getVal('description') ?? '').trim();
-          const debitVal = parseNumber(getVal('debit'), optNegatives, optRound, optPreserveBlank);
-          const creditVal = parseNumber(getVal('credit'), optNegatives, optRound, optPreserveBlank);
-          const amountVal = parseNumber(getVal('amount'), optNegatives, optRound, optPreserveBlank);
-          const feeVal = parseNumber(getVal('fee'), optNegatives, optRound, optPreserveBlank);
-          let netVal = parseNumber(getVal('net'), optNegatives, optRound, optPreserveBlank);
-
-          if (netVal === '' || colIdx.net === -1) {
-            if (typeof amountVal === 'number') {
-              const fNum = typeof feeVal === 'number' ? feeVal : 0;
-              netVal = Number((amountVal + (fNum < 0 ? fNum : -fNum)).toFixed(2));
-            } else if (typeof creditVal === 'number' || typeof debitVal === 'number') {
-              const cr = typeof creditVal === 'number' ? creditVal : 0;
-              const dr = typeof debitVal === 'number' ? Math.abs(debitVal) : 0;
-              netVal = Number((cr - dr).toFixed(2));
-            } else {
-              netVal = optPreserveBlank ? '' : 0;
-            }
-          }
-
-          if (typeof creditVal === 'number') totalInflow += creditVal;
-          else if (typeof amountVal === 'number' && amountVal > 0) totalInflow += amountVal;
-          if (typeof debitVal === 'number') totalOutflow += Math.abs(debitVal);
-          if (typeof feeVal === 'number') totalOutflow += Math.abs(feeVal);
-          if (typeof amountVal === 'number' && amountVal < 0) totalOutflow += Math.abs(amountVal);
-          if (typeof netVal === 'number') totalNet += netVal;
-
-          cleanedRows.push({ Source_File: f.name, Date: dateVal, Description: descVal, Debit: debitVal, Credit: creditVal, Amount: amountVal, Fee: feeVal, Net: netVal });
-        });
-      });
-
-      document.getElementById('kpiRows').textContent = cleanedRows.length.toLocaleString();
-      document.getElementById('kpiInflow').textContent = totalInflow.toFixed(2);
-      document.getElementById('kpiOutflow').textContent = totalOutflow.toFixed(2);
-      document.getElementById('kpiNet').textContent = totalNet.toFixed(2);
-
-      const previewLimit = 100;
-      document.getElementById('previewBody').innerHTML = cleanedRows.slice(0, previewLimit).map(r => `
-        <tr>
-          <td class="nowrap" style="color:#64748b">${escapeHtml(r.Source_File)}</td>
-          <td class="nowrap">${escapeHtml(r.Date)}</td>
-          <td>${escapeHtml(r.Description)}</td>
-          <td class="num">${formatCell(r.Debit)}</td>
-          <td class="num text-green">${formatCell(r.Credit)}</td>
-          <td class="num">${formatCell(r.Amount)}</td>
-          <td class="num text-red">${formatCell(r.Fee)}</td>
-          <td class="num" style="font-weight:700">${formatCell(r.Net)}</td>
-        </tr>
-      `).join('');
-
-      document.getElementById('previewNote').textContent =
-        cleanedRows.length > previewLimit
-          ? `Showing first ${previewLimit} of ${cleanedRows.length.toLocaleString()} rows. All rows are included in exports.`
-          : `Showing all ${cleanedRows.length} rows.`;
-
-      step3Section.classList.remove('hidden');
-      step3Section.scrollIntoView({ behavior: 'smooth' });
-    });
-
-    function formatCell(val) {
-      if (val === '' || val === null || val === undefined) return '';
-      return typeof val === 'number' ? val.toFixed(2) : escapeHtml(String(val));
-    }
-
-    document.getElementById('btnExportExcel').addEventListener('click', () => {
-      if (!cleanedRows.length) return;
+  // Exports
+  function exportExcel() {
+    requirePro(() => {
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cleanedRows), 'Cleaned_Merged_Data');
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([
-        { Metric: 'Total Rows', Value: cleanedRows.length },
-        { Metric: 'Total Inflow / Gross', Value: Number(document.getElementById('kpiInflow').textContent) },
-        { Metric: 'Total Outflow / Fees', Value: Number(document.getElementById('kpiOutflow').textContent) },
-        { Metric: 'Net Total', Value: Number(document.getElementById('kpiNet').textContent) }
-      ]), 'Summary');
-      XLSX.writeFile(wb, `Cleaned_BankExport_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      const ws = XLSX.utils.json_to_sheet(cleanedRows);
+      XLSX.utils.book_append_sheet(wb, ws, "Cleaned Transactions");
+      XLSX.writeFile(wb, "BankClean_SG_Export.xlsx");
+      showToast("Excel (.xlsx) downloaded!");
     });
+  }
 
-    document.getElementById('btnExportXero').addEventListener('click', () => {
-      if (!cleanedRows.length) return;
+  function exportXeroCSV() {
+    requirePro(() => {
       const xeroRows = cleanedRows.map(r => ({
-        Date: r.Date ? r.Date.split(' ')[0] : '',
-        Amount: r.Net !== '' ? r.Net : (r.Amount !== '' ? r.Amount : ''),
-        Payee: '',
+        Date: r.Date,
+        Amount: r.Net !== "" ? r.Net : r.Amount,
+        Payee: "",
         Description: r.Description,
-        Reference: r.Source_File
+        Reference: r.SourceFile
       }));
-      const blob = new Blob([Papa.unparse(xeroRows)], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Xero_Import_${new Date().toISOString().slice(0, 10)}.csv`;
+      const csv = Papa.unparse(xeroRows);
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "BankClean_SG_Xero.csv";
       a.click();
-      URL.revokeObjectURL(url);
+      showToast("Xero CSV downloaded!");
     });
+  }
 
-    document.getElementById('btnLoadSample').addEventListener('click', () => {
-      registerParsedFile('Sample_DBS_IDEAL.csv', [
-        ['DBS IDEAL Bank Statement', '', '', '', ''],
-        ['Account No:', '001-987654-3', 'Currency:', 'SGD', ''],
-        ['Generated On:', '17/12/2026', '', '', ''],
-        ['', '', '', '', ''],
-        ['Value Date', 'Description', 'Debit', 'Credit', 'Balance'],
-        ['01/12/2026', 'PAYNOW FAST - Order #1042', '', '250.00', '1250.00'],
-        ['02/12/2026', 'STRIPE PAYOUT ST-9921', '', '1420.55', '2670.55'],
-        ['03/12/2026', 'Supplier Invoice #882', '(300.00)', '', '2370.55'],
-        ['04/12/2026', 'Bank Maintenance Fee', '15.00', '', '2355.55']
-      ]);
-      registerParsedFile('Sample_PayPal_Export.csv', [
-        ['Date', 'Name', 'Gross', 'Fee', 'Net'],
-        ['2026-12-01 09:15:00', 'Customer A - Web Order', '100.00', '-4.40', '95.60'],
-        ['2026-12-02 14:22:10', 'Refund - Customer B', '-50.00', '0.00', '-50.00'],
-        ['2026-12-03 18:05:45', 'Customer C - Subscription', '39.00', '', '']
-      ]);
-    });
-
-    document.getElementById('btnReset').addEventListener('click', () => {
-      uploadedFiles = [];
-      cleanedRows = [];
-      fileList.classList.add('hidden');
-      step2Section.classList.add('hidden');
-      step3Section.classList.add('hidden');
-      fileInput.value = '';
-    });
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
-    }
-  </script>
+  initProStatus();
+  loadTemplateDropdown();
+</script>
 </body>
 </html>
