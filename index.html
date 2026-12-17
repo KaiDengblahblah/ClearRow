@@ -74,9 +74,7 @@
 
     /* Layout */
     main { max-width: 1120px; margin: 28px auto; padding: 0 24px; display: flex; flex-direction: column; gap: 24px; }
-    .hero {
-      text-align: center; padding: 24px 16px 8px;
-    }
+    .hero { text-align: center; padding: 24px 16px 8px; }
     .hero h1 { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; }
     .hero p { color: var(--muted); max-width: 640px; margin: 0 auto; font-size: 0.98rem; }
 
@@ -162,9 +160,6 @@
     .price-tag span { font-size: 0.9rem; font-weight: 500; color: var(--muted); }
     .perk-list { list-style: none; margin: 16px 0 22px; display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem; }
     .perk-list li::before { content: "✓ "; color: var(--success); font-weight: 800; }
-    .divider { border-top: 1px solid var(--border); margin: 18px 0; }
-    .license-row { display: flex; gap: 8px; margin-top: 8px; }
-    .license-row input { flex: 1; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.85rem; }
 
     /* Toast */
     .toast {
@@ -298,23 +293,16 @@
       <li>Multi-file merging & auto-header cleaning</li>
       <li>100% local processing — zero data uploads</li>
     </ul>
-    <a class="btn btn-primary" style="width:100%; text-decoration:none;" href="https://buy.stripe.com/test_6oU3cv8iw8bS7ZH79x4wM00" target="_blank" rel="noopener">
+    <a class="btn btn-primary" style="width:100%; text-decoration:none;" href="https://buy.stripe.com/8x28wP8oleicd3efr22ZO01" target="_blank" rel="noopener">
       Subscribe with Stripe →
     </a>
-
-    <div class="divider"></div>
-    <p style="font-size:0.78rem; color:var(--muted);">Already have a license or test key? Enter it below:</p>
-    <div class="license-row">
-      <input type="text" id="licenseInput" placeholder="Enter key (e.g. PRO-DEMO)" />
-      <button class="btn btn-secondary btn-sm" onclick="verifyLicense()">Unlock</button>
-    </div>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script>
-  const STRIPE_PAYMENT_LINK = "https://buy.stripe.com/test_6oU3cv8iw8bS7ZH79x4wM00";
+  const STRIPE_PAYMENT_LINK = "https://buy.stripe.com/8x28wP8oleicd3efr22ZO01";
   let uploadedFiles = [];
   let rawHeaders = [];
   let cleanedRows = [];
@@ -356,20 +344,6 @@
 
   function closePaywall() {
     document.getElementById("paywallModal").classList.remove("open");
-  }
-
-  function verifyLicense() {
-    const key = document.getElementById("licenseInput").value.trim().toUpperCase();
-    if (!key) return;
-    // Simple local check for demo/testing keys
-    if (key.startsWith("PRO-") || key.length >= 12) {
-      localStorage.setItem("bankclean_pro", "true");
-      updateProUI();
-      closePaywall();
-      showToast("BankClean SG Pro unlocked!");
-    } else {
-      showToast("Invalid license key. Try subscribing or use PRO-DEMO for testing.");
-    }
   }
 
   function requirePro(callback) {
