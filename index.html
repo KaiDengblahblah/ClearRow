@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TidyCell — Local CSV & Excel Cleaner & Merger</title>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #f8fafc;
@@ -356,7 +356,7 @@
 
   let uploadedFiles = [];
   let rawHeaders = [];
-  let columnConfig = {}; // { origName: { keep: true, type: 'text', rename: origName } }
+  let columnConfig = {};
   let activeOutputHeaders = [];
   let activeOutputTypes = {};
   let cleanedRows = [];
@@ -401,7 +401,6 @@
     setTimeout(() => t.classList.remove("show"), 3200);
   }
 
-  // File Upload & Drag/Drop
   const dropzone = document.getElementById("dropzone");
   const fileInput = document.getElementById("fileInput");
 
@@ -444,6 +443,10 @@
     const reader = new FileReader();
     reader.onload = e => {
       try {
+        if (typeof XLSX === "undefined") {
+          showToast("Excel engine failed to load. Please hard-refresh the page.");
+          return;
+        }
         const data = new Uint8Array(e.target.result);
         const workbook = XLSX.read(data, { type: "array" });
 
@@ -607,7 +610,6 @@
     renderColumnGrid();
   }
 
-  // Cleaning & Formatting Functions
   function normalizeNull(val, nullToBlank) {
     if (val === null || val === undefined) return "";
     const s = String(val).trim();
@@ -616,8 +618,7 @@
   }
 
   function cleanText(val, trimSpaces) {
-    let str = String(val);
-    str = str.replace(/[\r\n]+/g, " ");
+    let str = String(val).replace(/[\r\n]+/g, " ");
     return trimSpaces ? str.trim().replace(/\s+/g, " ") : str;
   }
 
@@ -650,7 +651,6 @@
   function stripSpecial(val, trimSpaces) {
     let s = cleanText(val, trimSpaces);
     if (!s) return "";
-    // Remove special symbols except basic letters, digits, spaces, hyphen, comma, period
     s = s.replace(/[^a-zA-Z0-9\s\-.,]/g, "");
     return trimSpaces ? s.trim().replace(/\s+/g, " ") : s;
   }
@@ -659,7 +659,6 @@
     let str = String(val).trim();
     if (!str) return "";
     const isParenNeg = str.startsWith("(") && str.endsWith(")");
-    // Strip currency codes (SGD, USD, MYR, AUD, etc.), $, commas, parens, spaces
     str = str.replace(/[A-Za-z$,()\s]/g, "");
     const num = parseFloat(str);
     if (isNaN(num)) return "";
@@ -690,7 +689,6 @@
   function formatDateVal(val) {
     const str = String(val).trim();
     if (!str) return "";
-
     const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/);
     if (dmy) {
       const [, d, m, y, hh = "00", mm = "00", ss = "00"] = dmy;
@@ -836,7 +834,6 @@
     `).join("");
   }
 
-  // Templates
   function getCurrentTemplateObj() {
     return {
       includeSourceFile: document.getElementById("includeSourceFile").checked,
@@ -919,13 +916,11 @@
     showToast(`Applied template "${name}".`);
   });
 
-  // Exports (with text_id leading-zero protection + auto-fit widths)
   function exportExcel() {
     requirePro(() => {
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.json_to_sheet(cleanedRows, { header: activeOutputHeaders });
 
-      // Force text cell type on text_id columns so Excel keeps leading zeros
       activeOutputHeaders.forEach((h, cIdx) => {
         if (activeOutputTypes[h] === "text_id") {
           for (let rIdx = 1; rIdx <= cleanedRows.length; rIdx++) {
