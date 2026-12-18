@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TidyCell — Local CSV & Excel Cleaner & Merger</title>
+  <title>TidyCell — Local CSV & Excel Cleaner</title>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
@@ -168,6 +168,14 @@
     /* Toolbar */
     .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
+    /* Preview Selector */
+    .preview-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab-btn {
+      padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border);
+      background: #f8fafc; color: var(--muted); font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: #eef2ff; color: var(--primary); border-color: #c7d2fe; }
+
     /* Modal */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgb(15 23 42 / 0.55); backdrop-filter: blur(4px);
@@ -223,8 +231,8 @@
 
 <main>
   <section class="hero">
-    <h1>Clean & Merge Messy Spreadsheets in Seconds</h1>
-    <p>Upload any CSV, TXT, or Excel file—automatically detect headers, rename columns, standardize names, emails, phones, booleans, dates, percentages & currencies, remove duplicates, and export spotless Excel or CSV files <strong>100% locally in your browser</strong>.</p>
+    <h1>Clean Messy Spreadsheets in Seconds</h1>
+    <p>Upload any CSV, TXT, or Excel file—automatically detect headers, rename columns, standardize names, emails, phones, booleans, dates, percentages & currencies, remove duplicates, and export separate spotless Excel or CSV files <strong>100% locally in your browser</strong>.</p>
   </section>
 
   <!-- Step 1: Upload -->
@@ -237,7 +245,7 @@
       <input type="file" id="fileInput" accept=".csv,.txt,.xlsx,.xls" multiple />
       <div class="dropzone-icon">📂</div>
       <p><strong>Click to upload</strong> or drag and drop CSV, TXT, or Excel (.xlsx, .xls) files</p>
-      <p style="font-size:0.8rem; color:var(--muted); margin-top:4px;">Skips blank & junk top rows automatically; supports multi-sheet Excel workbooks</p>
+      <p style="font-size:0.8rem; color:var(--muted); margin-top:4px;">Skips blank & junk top rows automatically; each file exports separately</p>
     </div>
     <div class="file-list" id="fileList"></div>
   </section>
@@ -274,9 +282,6 @@
       <label class="rule-item">
         <input type="checkbox" id="nullToBlank" checked /> Convert N/A & null → blank
       </label>
-      <label class="rule-item" style="margin-left:auto;">
-        <input type="checkbox" id="includeSourceFile" checked /> Include <strong>SourceFile</strong>
-      </label>
     </div>
 
     <div class="col-actions">
@@ -296,13 +301,14 @@
   <!-- Step 3: Preview & Export -->
   <section class="card hidden" id="previewCard">
     <div class="card-header">
-      <div class="card-title"><span class="step-num">3</span> Cleaned Preview & Export</div>
+      <div class="card-title"><span class="step-num">3</span> Cleaned Preview & Export (Separate Files)</div>
       <div class="toolbar">
-        <button class="btn btn-success btn-sm" onclick="exportExcel()">📊 Export Excel (.xlsx)</button>
-        <button class="btn btn-primary btn-sm" onclick="exportCleanCSV()">📄 Export Clean CSV</button>
+        <button class="btn btn-success btn-sm" onclick="exportAllExcel()">📊 Export Excel (.xlsx)</button>
+        <button class="btn btn-primary btn-sm" onclick="exportAllCSV()">📄 Export Clean CSV</button>
       </div>
     </div>
 
+    <div class="preview-tabs" id="previewTabs"></div>
     <div class="stats-bar" id="statsBar"></div>
 
     <div class="table-wrap">
@@ -324,7 +330,7 @@
     <ul class="perk-list">
       <li>Unlimited Excel (.xlsx) & Clean CSV exports</li>
       <li>Save & share reusable column templates (.json)</li>
-      <li>No row limits on merged multi-file exports</li>
+      <li>No row limits on batch file cleaning</li>
       <li>100% local processing — zero server uploads</li>
     </ul>
     <a class="btn btn-primary" style="width:100%; text-decoration:none;" href="https://buy.stripe.com/bJefZh5c9ca4bZa92E2ZO03" target="_blank" rel="noopener">
@@ -357,10 +363,8 @@
   let uploadedFiles = [];
   let rawHeaders = [];
   let columnConfig = {};
-  let activeOutputHeaders = [];
-  let activeOutputTypes = {};
-  let cleanedRows = [];
-  let auditStats = { inputRows: 0, emptyDropped: 0, dupesRemoved: 0 };
+  let cleanedFiles = []; // [{ name, outputHeaders, outputTypes, rows, stats }]
+  let activePreviewIdx = 0;
 
   function initProStatus() {
     const params = new URLSearchParams(window.location.search);
@@ -539,6 +543,7 @@
       document.getElementById("mappingCard").classList.add("hidden");
       document.getElementById("previewCard").classList.add("hidden");
       columnConfig = {};
+      cleanedFiles = [];
     } else {
       refreshColumnSelector();
     }
@@ -727,42 +732,36 @@
   }
 
   function processData() {
-    const selectedCols = rawHeaders.filter(h => columnConfig[h]?.keep);
-    if (!selectedCols.length) return showToast("Please select at least one column to keep.");
-
-    const includeSource = document.getElementById("includeSourceFile").checked;
     const removeEmpty = document.getElementById("removeEmptyRows").checked;
     const trimSpaces = document.getElementById("trimSpaces").checked;
     const nullToBlank = document.getElementById("nullToBlank").checked;
     const removeDupes = document.getElementById("removeDuplicates").checked;
     const dedupeKeyCol = document.getElementById("dedupeColumn").value;
 
-    activeOutputHeaders = [];
-    activeOutputTypes = {};
-    if (includeSource) {
-      activeOutputHeaders.push("SourceFile");
-      activeOutputTypes["SourceFile"] = "text";
-    }
-    selectedCols.forEach(orig => {
-      const outName = columnConfig[orig].rename || orig;
-      activeOutputHeaders.push(outName);
-      activeOutputTypes[outName] = columnConfig[orig].type;
-    });
+    const anySelected = rawHeaders.some(h => columnConfig[h]?.keep);
+    if (!anySelected) return showToast("Please select at least one column to keep.");
 
-    let inputCount = 0;
-    let emptyDropped = 0;
-    let dupesRemoved = 0;
-    const seenKeys = new Set();
-    cleanedRows = [];
+    cleanedFiles = uploadedFiles.map(file => {
+      const fileCols = file.headers.filter(h => columnConfig[h]?.keep);
+      const outputHeaders = fileCols.map(orig => columnConfig[orig].rename || orig);
+      const outputTypes = {};
+      fileCols.forEach(orig => {
+        const outName = columnConfig[orig].rename || orig;
+        outputTypes[outName] = columnConfig[orig].type;
+      });
 
-    uploadedFiles.forEach(file => {
+      let inputCount = 0;
+      let emptyDropped = 0;
+      let dupesRemoved = 0;
+      const seenKeys = new Set();
+      const rows = [];
+
       file.rows.forEach(r => {
         inputCount++;
         const out = {};
         let hasAnyData = false;
 
-        if (includeSource) out["SourceFile"] = file.name;
-        selectedCols.forEach(orig => {
+        fileCols.forEach(orig => {
           const outName = columnConfig[orig].rename || orig;
           const cleaned = formatCellValue(r[orig], columnConfig[orig].type, trimSpaces, nullToBlank);
           if (cleaned !== "") hasAnyData = true;
@@ -777,10 +776,12 @@
         if (removeDupes) {
           let key = "";
           if (dedupeKeyCol === "__ALL__") {
-            key = activeOutputHeaders.filter(h => h !== "SourceFile").map(h => String(out[h])).join("||");
-          } else {
-            const targetOutName = columnConfig[dedupeKeyCol]?.rename || dedupeKeyCol;
+            key = outputHeaders.map(h => String(out[h])).join("||");
+          } else if (columnConfig[dedupeKeyCol] && fileCols.includes(dedupeKeyCol)) {
+            const targetOutName = columnConfig[dedupeKeyCol].rename || dedupeKeyCol;
             key = String(out[targetOutName] !== undefined ? out[targetOutName] : "");
+          } else {
+            key = outputHeaders.map(h => String(out[h])).join("||");
           }
           if (seenKeys.has(key)) {
             dupesRemoved++;
@@ -789,43 +790,74 @@
           seenKeys.add(key);
         }
 
-        cleanedRows.push(out);
+        rows.push(out);
       });
+
+      return {
+        name: file.name,
+        outputHeaders,
+        outputTypes,
+        rows,
+        stats: { inputRows: inputCount, emptyDropped, dupesRemoved }
+      };
     });
 
-    auditStats = { inputRows: inputCount, emptyDropped, dupesRemoved };
+    activePreviewIdx = 0;
+    renderPreviewTabs();
     renderPreview();
     document.getElementById("previewCard").classList.remove("hidden");
-    showToast(`Cleaned ${cleanedRows.length} rows (${dupesRemoved} duplicates removed).`);
+    showToast(`Cleaned ${cleanedFiles.length} separate file(s).`);
+  }
+
+  function renderPreviewTabs() {
+    const container = document.getElementById("previewTabs");
+    if (cleanedFiles.length <= 1) {
+      container.innerHTML = "";
+      return;
+    }
+    container.innerHTML = cleanedFiles.map((f, i) => `
+      <button class="tab-btn ${i === activePreviewIdx ? "active" : ""}" onclick="selectPreviewTab(${i})">
+        📄 ${escapeHtml(f.name)} (${f.rows.length})
+      </button>
+    `).join("");
+  }
+
+  function selectPreviewTab(i) {
+    activePreviewIdx = i;
+    renderPreviewTabs();
+    renderPreview();
   }
 
   function renderPreview() {
+    const current = cleanedFiles[activePreviewIdx];
+    if (!current) return;
+
     let statsHtml = `
-      <div class="stat"><div class="stat-label">Input Rows</div><div class="stat-val">${auditStats.inputRows.toLocaleString()}</div></div>
-      <div class="stat highlight"><div class="stat-label">Clean Rows</div><div class="stat-val">${cleanedRows.length.toLocaleString()}</div></div>
-      <div class="stat"><div class="stat-label">Dupes Removed</div><div class="stat-val">${auditStats.dupesRemoved.toLocaleString()}</div></div>
-      <div class="stat"><div class="stat-label">Empty Dropped</div><div class="stat-val">${auditStats.emptyDropped.toLocaleString()}</div></div>
+      <div class="stat"><div class="stat-label">Input Rows</div><div class="stat-val">${current.stats.inputRows.toLocaleString()}</div></div>
+      <div class="stat highlight"><div class="stat-label">Clean Rows</div><div class="stat-val">${current.rows.length.toLocaleString()}</div></div>
+      <div class="stat"><div class="stat-label">Dupes Removed</div><div class="stat-val">${current.stats.dupesRemoved.toLocaleString()}</div></div>
+      <div class="stat"><div class="stat-label">Empty Dropped</div><div class="stat-val">${current.stats.emptyDropped.toLocaleString()}</div></div>
     `;
 
-    const numericCols = activeOutputHeaders.filter(h => activeOutputTypes[h] === "number" || activeOutputTypes[h] === "integer");
+    const numericCols = current.outputHeaders.filter(h => current.outputTypes[h] === "number" || current.outputTypes[h] === "integer");
     numericCols.slice(0, 2).forEach(col => {
-      const isInt = activeOutputTypes[col] === "integer";
-      const sum = cleanedRows.reduce((s, r) => s + (typeof r[col] === "number" ? r[col] : 0), 0);
+      const isInt = current.outputTypes[col] === "integer";
+      const sum = current.rows.reduce((s, r) => s + (typeof r[col] === "number" ? r[col] : 0), 0);
       statsHtml += `<div class="stat"><div class="stat-label">Sum: ${escapeHtml(col)}</div><div class="stat-val">${sum.toLocaleString(undefined, { minimumFractionDigits: isInt ? 0 : 2, maximumFractionDigits: isInt ? 0 : 2 })}</div></div>`;
     });
     document.getElementById("statsBar").innerHTML = statsHtml;
 
     const thead = document.querySelector("#previewTable thead");
-    thead.innerHTML = `<tr>${activeOutputHeaders.map(h => {
-      const isNum = activeOutputTypes[h] === "number" || activeOutputTypes[h] === "integer";
+    thead.innerHTML = `<tr>${current.outputHeaders.map(h => {
+      const isNum = current.outputTypes[h] === "number" || current.outputTypes[h] === "integer";
       return `<th class="${isNum ? "num" : ""}">${escapeHtml(h)}</th>`;
     }).join("")}</tr>`;
 
     const tbody = document.querySelector("#previewTable tbody");
-    tbody.innerHTML = cleanedRows.slice(0, 100).map(r => `
-      <tr>${activeOutputHeaders.map(h => {
+    tbody.innerHTML = current.rows.slice(0, 100).map(r => `
+      <tr>${current.outputHeaders.map(h => {
         const val = r[h];
-        const t = activeOutputTypes[h];
+        const t = current.outputTypes[h];
         const isNum = typeof val === "number";
         const cls = isNum ? `num ${val < 0 ? "neg" : val > 0 ? "pos" : ""}` : "";
         const display = isNum ? (t === "integer" ? val.toString() : val.toFixed(2)) : escapeHtml(val);
@@ -834,9 +866,12 @@
     `).join("");
   }
 
+  function makeSafeBaseName(name) {
+    return name.replace(/\.[^/.]+$/, "").replace(/[^\w\-\[\] ]+/g, "_").trim() || "TidyCell_File";
+  }
+
   function getCurrentTemplateObj() {
     return {
-      includeSourceFile: document.getElementById("includeSourceFile").checked,
       removeDuplicates: document.getElementById("removeDuplicates").checked,
       dedupeColumn: document.getElementById("dedupeColumn").value,
       removeEmptyRows: document.getElementById("removeEmptyRows").checked,
@@ -848,7 +883,7 @@
 
   function applyTemplateObj(t) {
     if (!t) return;
-    ["includeSourceFile", "removeDuplicates", "removeEmptyRows", "trimSpaces", "nullToBlank"].forEach(id => {
+    ["removeDuplicates", "removeEmptyRows", "trimSpaces", "nullToBlank"].forEach(id => {
       if (typeof t[id] === "boolean") document.getElementById(id).checked = t[id];
     });
     if (t.dedupeColumn) document.getElementById("dedupeColumn").value = t.dedupeColumn;
@@ -916,48 +951,56 @@
     showToast(`Applied template "${name}".`);
   });
 
-  function exportExcel() {
+  function exportAllExcel() {
     requirePro(() => {
-      const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.json_to_sheet(cleanedRows, { header: activeOutputHeaders });
+      cleanedFiles.forEach((f, idx) => {
+        setTimeout(() => {
+          const wb = XLSX.utils.book_new();
+          const ws = XLSX.utils.json_to_sheet(f.rows, { header: f.outputHeaders });
 
-      activeOutputHeaders.forEach((h, cIdx) => {
-        if (activeOutputTypes[h] === "text_id") {
-          for (let rIdx = 1; rIdx <= cleanedRows.length; rIdx++) {
-            const addr = XLSX.utils.encode_cell({ r: rIdx, c: cIdx });
-            if (ws[addr] && ws[addr].v !== "") {
-              ws[addr].t = "s";
-              ws[addr].v = String(ws[addr].v);
+          f.outputHeaders.forEach((h, cIdx) => {
+            if (f.outputTypes[h] === "text_id") {
+              for (let rIdx = 1; rIdx <= f.rows.length; rIdx++) {
+                const addr = XLSX.utils.encode_cell({ r: rIdx, c: cIdx });
+                if (ws[addr] && ws[addr].v !== "") {
+                  ws[addr].t = "s";
+                  ws[addr].v = String(ws[addr].v);
+                }
+              }
             }
-          }
-        }
-      });
+          });
 
-      const sample = cleanedRows.slice(0, 200);
-      ws["!cols"] = activeOutputHeaders.map(h => {
-        let maxLen = String(h).length;
-        sample.forEach(r => {
-          const len = String(r[h] !== undefined ? r[h] : "").length;
-          if (len > maxLen) maxLen = len;
-        });
-        return { wch: Math.min(Math.max(maxLen + 3, 10), 42) };
-      });
+          const sample = f.rows.slice(0, 200);
+          ws["!cols"] = f.outputHeaders.map(h => {
+            let maxLen = String(h).length;
+            sample.forEach(r => {
+              const len = String(r[h] !== undefined ? r[h] : "").length;
+              if (len > maxLen) maxLen = len;
+            });
+            return { wch: Math.min(Math.max(maxLen + 3, 10), 42) };
+          });
 
-      XLSX.utils.book_append_sheet(wb, ws, "Cleaned Data");
-      XLSX.writeFile(wb, "TidyCell_Export.xlsx");
-      showToast("Excel (.xlsx) downloaded!");
+          XLSX.utils.book_append_sheet(wb, ws, "Cleaned Data");
+          XLSX.writeFile(wb, `Clean_${makeSafeBaseName(f.name)}.xlsx`);
+        }, idx * 250);
+      });
+      showToast(`Exporting ${cleanedFiles.length} Excel file(s)...`);
     });
   }
 
-  function exportCleanCSV() {
+  function exportAllCSV() {
     requirePro(() => {
-      const csv = Papa.unparse(cleanedRows, { columns: activeOutputHeaders });
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "TidyCell_Clean.csv";
-      a.click();
-      showToast("Clean CSV downloaded!");
+      cleanedFiles.forEach((f, idx) => {
+        setTimeout(() => {
+          const csv = Papa.unparse(f.rows, { columns: f.outputHeaders });
+          const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `Clean_${makeSafeBaseName(f.name)}.csv`;
+          a.click();
+        }, idx * 250);
+      });
+      showToast(`Exporting ${cleanedFiles.length} CSV file(s)...`);
     });
   }
 
