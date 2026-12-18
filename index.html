@@ -76,7 +76,7 @@
     main { max-width: 1120px; margin: 28px auto; padding: 0 24px; display: flex; flex-direction: column; gap: 24px; }
     .hero { text-align: center; padding: 24px 16px 8px; }
     .hero h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; }
-    .hero p { color: var(--muted); max-width: 660px; margin: 0 auto; font-size: 0.98rem; }
+    .hero p { color: var(--muted); max-width: 680px; margin: 0 auto; font-size: 0.98rem; }
 
     .card {
       background: var(--surface); border: 1px solid var(--border);
@@ -109,23 +109,41 @@
     .file-pill button { background: none; border: none; color: var(--muted); cursor: pointer; font-weight: bold; }
     .file-pill button:hover { color: var(--danger); }
 
+    /* Cleaning Rules Bar */
+    .rules-bar {
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+      padding: 12px 14px; background: #f1f5f9; border: 1px solid var(--border);
+      border-radius: 8px; margin-bottom: 16px; font-size: 0.84rem;
+    }
+    .rule-item { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 500; }
+    .rule-select {
+      font-size: 0.78rem; padding: 4px 8px; border-radius: 6px;
+      border: 1px solid var(--border); background: white; color: var(--text);
+    }
+
     /* Dynamic Column List */
     .col-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
     .col-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px;
     }
     .col-item {
       border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      display: flex; flex-direction: column; gap: 8px;
       background: #f8fafc;
     }
     .col-item.excluded { opacity: 0.5; background: #f1f5f9; }
-    .col-check { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; font-weight: 600; cursor: pointer; overflow: hidden; }
+    .col-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .col-check { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; overflow: hidden; }
     .col-check span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 155px; }
     .col-type {
       font-size: 0.72rem; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border);
       background: white; color: var(--text); cursor: pointer;
     }
+    .col-rename {
+      width: 100%; font-size: 0.76rem; padding: 5px 8px; border-radius: 6px;
+      border: 1px solid var(--border); background: white; color: var(--text);
+    }
+    .col-rename:focus { outline: none; border-color: var(--primary); }
 
     /* Table */
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; max-height: 360px; }
@@ -138,16 +156,17 @@
     .pos { color: #059669; }
 
     /* Stats */
-    .stats-bar { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+    .stats-bar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
     .stat {
       background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
-      padding: 10px 14px; min-width: 130px;
+      padding: 10px 14px; min-width: 125px;
     }
-    .stat-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
-    .stat-val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+    .stat.highlight { background: var(--success-bg); border-color: #a7f3d0; }
+    .stat-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
+    .stat-val { font-size: 1.1rem; font-weight: 700; margin-top: 2px; }
 
     /* Toolbar */
-    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
     /* Modal */
     .modal-backdrop {
@@ -207,7 +226,7 @@
 <main>
   <section class="hero">
     <h1>Clean & Merge Messy Spreadsheets in Seconds</h1>
-    <p>Built for individuals, teams, and enterprises. Upload any CSV, TXT, or Excel export—sales reports, expenses, payouts, or logs—choose the exact columns to keep, clean numbers automatically, and export spotless Excel or CSV files <strong>100% locally in your browser</strong>.</p>
+    <p>Upload any CSV, TXT, or Excel file—automatically detect headers, rename columns, standardize dates & numbers, remove duplicates, and export spotless Excel or CSV files <strong>100% locally in your browser</strong>.</p>
   </section>
 
   <!-- Step 1: Upload -->
@@ -220,29 +239,49 @@
       <input type="file" id="fileInput" accept=".csv,.txt,.xlsx,.xls" multiple />
       <div class="dropzone-icon">📂</div>
       <p><strong>Click to upload</strong> or drag and drop CSV, TXT, or Excel (.xlsx, .xls) files</p>
-      <p style="font-size:0.8rem; color:var(--muted); margin-top:4px;">Skips blank & junk top rows automatically; keeps your exact column names</p>
+      <p style="font-size:0.8rem; color:var(--muted); margin-top:4px;">Skips blank & junk top rows automatically; supports multi-sheet Excel workbooks</p>
     </div>
     <div class="file-list" id="fileList"></div>
   </section>
 
-  <!-- Step 2: Choose Columns Dynamically -->
+  <!-- Step 2: Configure Cleaning & Columns -->
   <section class="card hidden" id="mappingCard">
     <div class="card-header">
-      <div class="card-title"><span class="step-num">2</span> Choose Columns to Keep & Format</div>
+      <div class="card-title"><span class="step-num">2</span> Cleaning Rules & Column Selector</div>
       <div class="toolbar">
         <select id="templateSelect" class="btn btn-secondary btn-sm" style="padding:6px 10px;">
-          <option value="">Load Saved Template...</option>
+          <option value="">Load Template...</option>
         </select>
-        <button class="btn btn-secondary btn-sm" onclick="saveTemplate()">💾 Save Template</button>
+        <button class="btn btn-secondary btn-sm" onclick="saveTemplate()">💾 Save</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportTemplateJSON()" title="Export template as JSON">⬇ JSON</button>
+        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('importTemplateInput').click()" title="Import template JSON">⬆ JSON</button>
+        <input type="file" id="importTemplateInput" accept=".json" style="display:none;" onchange="importTemplateJSON(event)" />
       </div>
+    </div>
+
+    <!-- Global Cleaning Rules -->
+    <div class="rules-bar">
+      <label class="rule-item">
+        <input type="checkbox" id="removeDuplicates" checked /> Remove duplicate rows by:
+      </label>
+      <select id="dedupeColumn" class="rule-select">
+        <option value="__ALL__">All selected columns</option>
+      </select>
+      <label class="rule-item">
+        <input type="checkbox" id="removeEmptyRows" checked /> Drop empty rows
+      </label>
+      <label class="rule-item">
+        <input type="checkbox" id="trimSpaces" checked /> Trim & collapse extra spaces
+      </label>
+      <label class="rule-item" style="margin-left:auto;">
+        <input type="checkbox" id="includeSourceFile" checked /> Include <strong>SourceFile</strong>
+      </label>
     </div>
 
     <div class="col-actions">
       <button class="btn btn-secondary btn-sm" onclick="toggleAllColumns(true)">Select All</button>
       <button class="btn btn-secondary btn-sm" onclick="toggleAllColumns(false)">Clear All</button>
-      <label style="font-size:0.82rem; color:var(--muted); display:flex; align-items:center; gap:6px; margin-left:auto; cursor:pointer;">
-        <input type="checkbox" id="includeSourceFile" checked /> Include <strong>SourceFile</strong> column
-      </label>
+      <span style="font-size:0.78rem; color:var(--muted); margin-left:auto;">Tip: rename any column below to match your target layout</span>
     </div>
 
     <div class="col-grid" id="columnGrid"></div>
@@ -282,7 +321,7 @@
     <div class="price-tag">SGD 19.90 <span>/ month</span></div>
     <ul class="perk-list">
       <li>Unlimited Excel (.xlsx) & Clean CSV exports</li>
-      <li>Save reusable column-selection templates</li>
+      <li>Save & share reusable column templates (.json)</li>
       <li>No row limits on merged multi-file exports</li>
       <li>100% local processing — zero server uploads</li>
     </ul>
@@ -299,11 +338,12 @@
   const STRIPE_PAYMENT_LINK = "https://buy.stripe.com/eVq4gzfQNfmg4wIbaM2ZO02";
   let uploadedFiles = [];
   let rawHeaders = [];
-  let columnConfig = {}; // { headerName: { keep: true, type: 'text' | 'number' } }
+  let columnConfig = {}; // { origName: { keep: true, type: 'text'|'number'|'date', rename: origName } }
   let activeOutputHeaders = [];
+  let activeOutputTypes = {}; // { outputHeader: 'text'|'number'|'date' }
   let cleanedRows = [];
+  let auditStats = { inputRows: 0, emptyDropped: 0, dupesRemoved: 0 };
 
-  // Check Pro status on load (including Stripe redirect ?paid=1)
   function initProStatus() {
     const params = new URLSearchParams(window.location.search);
     if (params.get("paid") === "1") {
@@ -334,21 +374,9 @@
     }
   }
 
-  function openPaywall() {
-    document.getElementById("paywallModal").classList.add("open");
-  }
-
-  function closePaywall() {
-    document.getElementById("paywallModal").classList.remove("open");
-  }
-
-  function requirePro(callback) {
-    if (isPro()) {
-      callback();
-    } else {
-      openPaywall();
-    }
-  }
+  function openPaywall() { document.getElementById("paywallModal").classList.add("open"); }
+  function closePaywall() { document.getElementById("paywallModal").classList.remove("open"); }
+  function requirePro(cb) { isPro() ? cb() : openPaywall(); }
 
   function showToast(msg) {
     const t = document.getElementById("toast");
@@ -432,11 +460,9 @@
     reader.readAsArrayBuffer(file);
   }
 
-  // Detect the real header row dynamically by finding the first row with the most non-empty cells
   function detectHeaderAndRows(grid) {
     let bestIdx = 0;
     let bestScore = -1;
-
     for (let i = 0; i < Math.min(grid.length, 25); i++) {
       const row = grid[i];
       if (!row || row.length < 2) continue;
@@ -446,7 +472,6 @@
         bestIdx = i;
       }
     }
-
     const headers = grid[bestIdx].map((h, i) => String(h || `Column ${i + 1}`).trim());
     const rows = grid.slice(bestIdx + 1).map(r => {
       const obj = {};
@@ -457,8 +482,7 @@
   }
 
   function renderFileList() {
-    const list = document.getElementById("fileList");
-    list.innerHTML = uploadedFiles.map((f, i) => `
+    document.getElementById("fileList").innerHTML = uploadedFiles.map((f, i) => `
       <div class="file-pill">
         <span>📄 ${escapeHtml(f.name)} (${f.rows.length} rows)</span>
         <button onclick="removeFile(${i})" title="Remove">×</button>
@@ -491,9 +515,17 @@
 
     rawHeaders.forEach(h => {
       if (!columnConfig[h]) {
-        columnConfig[h] = { keep: true, type: "text" };
+        columnConfig[h] = { keep: true, type: "text", rename: h };
       }
     });
+
+    // Update dedupe dropdown
+    const dedupeSel = document.getElementById("dedupeColumn");
+    const prevVal = dedupeSel.value;
+    dedupeSel.innerHTML = `<option value="__ALL__">All selected columns</option>` +
+      rawHeaders.map(h => `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`).join("");
+    if (rawHeaders.includes(prevVal)) dedupeSel.value = prevVal;
+
     renderColumnGrid();
   }
 
@@ -503,33 +535,45 @@
       const cfg = columnConfig[h];
       return `
         <div class="col-item ${cfg.keep ? "" : "excluded"}" id="colItem-${idx}">
-          <label class="col-check" title="${escapeHtml(h)}">
-            <input type="checkbox" ${cfg.keep ? "checked" : ""} onchange="setColumnKeep(${idx}, this.checked)" />
-            <span>${escapeHtml(h)}</span>
-          </label>
-          <select class="col-type" onchange="setColumnType(${idx}, this.value)" title="Format mode">
-            <option value="text" ${cfg.type === "text" ? "selected" : ""}>Text</option>
-            <option value="number" ${cfg.type === "number" ? "selected" : ""}>Number (0.00)</option>
-          </select>
+          <div class="col-top">
+            <label class="col-check" title="${escapeHtml(h)}">
+              <input type="checkbox" ${cfg.keep ? "checked" : ""} onchange="setColumnKeep(${idx}, this.checked)" />
+              <span>${escapeHtml(h)}</span>
+            </label>
+            <select class="col-type" onchange="setColumnType(${idx}, this.value)" title="Format mode">
+              <option value="text" ${cfg.type === "text" ? "selected" : ""}>Text</option>
+              <option value="number" ${cfg.type === "number" ? "selected" : ""}>Number (0.00)</option>
+              <option value="date" ${cfg.type === "date" ? "selected" : ""}>Date (dd/mm/yyyy)</option>
+            </select>
+          </div>
+          <input class="col-rename" type="text" value="${escapeHtml(cfg.rename || h)}"
+            onchange="setColumnRename(${idx}, this.value)"
+            placeholder="Output header name..." title="Rename output column" />
         </div>
       `;
     }).join("");
   }
 
   function setColumnKeep(idx, keep) {
-    const h = rawHeaders[idx];
-    columnConfig[h].keep = keep;
+    columnConfig[rawHeaders[idx]].keep = keep;
     document.getElementById(`colItem-${idx}`).classList.toggle("excluded", !keep);
   }
-
-  function setColumnType(idx, type) {
-    const h = rawHeaders[idx];
-    columnConfig[h].type = type;
+  function setColumnType(idx, type) { columnConfig[rawHeaders[idx]].type = type; }
+  function setColumnRename(idx, newName) {
+    const orig = rawHeaders[idx];
+    columnConfig[orig].rename = newName.trim() || orig;
   }
-
   function toggleAllColumns(keep) {
     rawHeaders.forEach(h => columnConfig[h].keep = keep);
     renderColumnGrid();
+  }
+
+  // Format Helpers
+  function cleanText(val, trimSpaces) {
+    if (val === null || val === undefined) return "";
+    const str = String(val);
+    if (!trimSpaces) return str;
+    return str.trim().replace(/\s+/g, " ");
   }
 
   function parseNumber(val) {
@@ -542,53 +586,127 @@
     return Number((isParenNeg ? -Math.abs(num) : num).toFixed(2));
   }
 
-  function processData() {
-    const selectedCols = rawHeaders.filter(h => columnConfig[h]?.keep);
-    if (!selectedCols.length) {
-      return showToast("Please select at least one column to keep.");
+  function pad2(n) { return String(n).padStart(2, "0"); }
+
+  function formatDateVal(val) {
+    if (val === null || val === undefined || String(val).trim() === "") return "";
+    const str = String(val).trim();
+
+    // Match dd/mm/yyyy hh:mm:ss or dd/mm/yyyy
+    const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/);
+    if (dmy) {
+      const [, d, m, y, hh = "00", mm = "00", ss = "00"] = dmy;
+      return `${pad2(d)}/${pad2(m)}/${y} ${pad2(hh)}:${pad2(mm)}:${pad2(ss)}`;
     }
 
-    const includeSource = document.getElementById("includeSourceFile").checked;
-    activeOutputHeaders = includeSource ? ["SourceFile", ...selectedCols] : [...selectedCols];
+    // Fallback to JS Date parse (handles ISO 2026-12-01, "Dec 1, 2026", etc.)
+    const dt = new Date(str);
+    if (!isNaN(dt.getTime())) {
+      return `${pad2(dt.getDate())}/${pad2(dt.getMonth() + 1)}/${dt.getFullYear()} ${pad2(dt.getHours())}:${pad2(dt.getMinutes())}:${pad2(dt.getSeconds())}`;
+    }
+    return str;
+  }
 
+  function processData() {
+    const selectedCols = rawHeaders.filter(h => columnConfig[h]?.keep);
+    if (!selectedCols.length) return showToast("Please select at least one column to keep.");
+
+    const includeSource = document.getElementById("includeSourceFile").checked;
+    const removeEmpty = document.getElementById("removeEmptyRows").checked;
+    const trimSpaces = document.getElementById("trimSpaces").checked;
+    const removeDupes = document.getElementById("removeDuplicates").checked;
+    const dedupeKeyCol = document.getElementById("dedupeColumn").value;
+
+    activeOutputHeaders = [];
+    activeOutputTypes = {};
+    if (includeSource) {
+      activeOutputHeaders.push("SourceFile");
+      activeOutputTypes["SourceFile"] = "text";
+    }
+    selectedCols.forEach(orig => {
+      const outName = columnConfig[orig].rename || orig;
+      activeOutputHeaders.push(outName);
+      activeOutputTypes[outName] = columnConfig[orig].type;
+    });
+
+    let inputCount = 0;
+    let emptyDropped = 0;
+    let dupesRemoved = 0;
+    const seenKeys = new Set();
     cleanedRows = [];
+
     uploadedFiles.forEach(file => {
       file.rows.forEach(r => {
+        inputCount++;
         const out = {};
+        let hasAnyData = false;
+
         if (includeSource) out["SourceFile"] = file.name;
-        selectedCols.forEach(col => {
-          const rawVal = r[col] !== undefined ? r[col] : "";
-          if (columnConfig[col].type === "number") {
-            out[col] = parseNumber(rawVal);
-          } else {
-            out[col] = rawVal === null || rawVal === undefined ? "" : String(rawVal).trim();
-          }
+        selectedCols.forEach(orig => {
+          const outName = columnConfig[orig].rename || orig;
+          const rawVal = r[orig] !== undefined ? r[orig] : "";
+          const type = columnConfig[orig].type;
+          let cleaned = "";
+
+          if (type === "number") cleaned = parseNumber(rawVal);
+          else if (type === "date") cleaned = formatDateVal(rawVal);
+          else cleaned = cleanText(rawVal, trimSpaces);
+
+          if (cleaned !== "") hasAnyData = true;
+          out[outName] = cleaned;
         });
+
+        if (removeEmpty && !hasAnyData) {
+          emptyDropped++;
+          return;
+        }
+
+        if (removeDupes) {
+          let key = "";
+          if (dedupeKeyCol === "__ALL__") {
+            key = activeOutputHeaders
+              .filter(h => h !== "SourceFile")
+              .map(h => String(out[h]))
+              .join("||");
+          } else {
+            const targetOutName = columnConfig[dedupeKeyCol]?.rename || dedupeKeyCol;
+            key = String(out[targetOutName] !== undefined ? out[targetOutName] : "");
+          }
+          if (seenKeys.has(key)) {
+            dupesRemoved++;
+            return;
+          }
+          seenKeys.add(key);
+        }
+
         cleanedRows.push(out);
       });
     });
 
+    auditStats = { inputRows: inputCount, emptyDropped, dupesRemoved };
     renderPreview();
     document.getElementById("previewCard").classList.remove("hidden");
-    showToast(`Cleaned ${cleanedRows.length} rows across ${uploadedFiles.length} file(s).`);
+    showToast(`Cleaned ${cleanedRows.length} rows (${dupesRemoved} duplicates removed).`);
   }
 
   function renderPreview() {
-    const numericCols = activeOutputHeaders.filter(h => h !== "SourceFile" && columnConfig[h]?.type === "number");
-
     let statsHtml = `
-      <div class="stat"><div class="stat-label">Total Rows</div><div class="stat-val">${cleanedRows.length}</div></div>
-      <div class="stat"><div class="stat-label">Columns Kept</div><div class="stat-val">${activeOutputHeaders.length}</div></div>
+      <div class="stat"><div class="stat-label">Input Rows</div><div class="stat-val">${auditStats.inputRows.toLocaleString()}</div></div>
+      <div class="stat highlight"><div class="stat-label">Clean Rows</div><div class="stat-val">${cleanedRows.length.toLocaleString()}</div></div>
+      <div class="stat"><div class="stat-label">Dupes Removed</div><div class="stat-val">${auditStats.dupesRemoved.toLocaleString()}</div></div>
+      <div class="stat"><div class="stat-label">Empty Dropped</div><div class="stat-val">${auditStats.emptyDropped.toLocaleString()}</div></div>
     `;
-    numericCols.slice(0, 3).forEach(col => {
+
+    const numericCols = activeOutputHeaders.filter(h => activeOutputTypes[h] === "number");
+    numericCols.slice(0, 2).forEach(col => {
       const sum = cleanedRows.reduce((s, r) => s + (typeof r[col] === "number" ? r[col] : 0), 0);
-      statsHtml += `<div class="stat"><div class="stat-label">Sum: ${escapeHtml(col)}</div><div class="stat-val">${sum.toFixed(2)}</div></div>`;
+      statsHtml += `<div class="stat"><div class="stat-label">Sum: ${escapeHtml(col)}</div><div class="stat-val">${sum.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div></div>`;
     });
     document.getElementById("statsBar").innerHTML = statsHtml;
 
     const thead = document.querySelector("#previewTable thead");
     thead.innerHTML = `<tr>${activeOutputHeaders.map(h => {
-      const isNum = columnConfig[h]?.type === "number";
+      const isNum = activeOutputTypes[h] === "number";
       return `<th class="${isNum ? "num" : ""}">${escapeHtml(h)}</th>`;
     }).join("")}</tr>`;
 
@@ -603,26 +721,79 @@
     `).join("");
   }
 
-  // Templates
+  // Templates (localStorage + JSON Export/Import)
+  function getCurrentTemplateObj() {
+    return {
+      includeSourceFile: document.getElementById("includeSourceFile").checked,
+      removeDuplicates: document.getElementById("removeDuplicates").checked,
+      dedupeColumn: document.getElementById("dedupeColumn").value,
+      removeEmptyRows: document.getElementById("removeEmptyRows").checked,
+      trimSpaces: document.getElementById("trimSpaces").checked,
+      columns: columnConfig
+    };
+  }
+
+  function applyTemplateObj(t) {
+    if (!t) return;
+    if (typeof t.includeSourceFile === "boolean") document.getElementById("includeSourceFile").checked = t.includeSourceFile;
+    if (typeof t.removeDuplicates === "boolean") document.getElementById("removeDuplicates").checked = t.removeDuplicates;
+    if (typeof t.removeEmptyRows === "boolean") document.getElementById("removeEmptyRows").checked = t.removeEmptyRows;
+    if (typeof t.trimSpaces === "boolean") document.getElementById("trimSpaces").checked = t.trimSpaces;
+    if (t.dedupeColumn) document.getElementById("dedupeColumn").value = t.dedupeColumn;
+    if (t.columns) {
+      rawHeaders.forEach(h => {
+        if (t.columns[h]) columnConfig[h] = { ...columnConfig[h], ...t.columns[h] };
+      });
+      renderColumnGrid();
+    }
+  }
+
   function saveTemplate() {
     requirePro(() => {
-      const name = prompt("Enter a name for this column template (e.g. Monthly Export):");
+      const name = prompt("Enter a name for this template (e.g. Monthly Export):");
       if (!name) return;
       const templates = JSON.parse(localStorage.getItem("tidycell_templates") || "{}");
-      templates[name] = {
-        includeSourceFile: document.getElementById("includeSourceFile").checked,
-        columns: columnConfig
-      };
+      templates[name] = getCurrentTemplateObj();
       localStorage.setItem("tidycell_templates", JSON.stringify(templates));
       loadTemplateDropdown();
       showToast(`Saved template "${name}"!`);
     });
   }
 
+  function exportTemplateJSON() {
+    requirePro(() => {
+      const blob = new Blob([JSON.stringify(getCurrentTemplateObj(), null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "TidyCell_Template.json";
+      a.click();
+      showToast("Template JSON exported!");
+    });
+  }
+
+  function importTemplateJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    requirePro(() => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const obj = JSON.parse(e.target.result);
+          applyTemplateObj(obj);
+          showToast(`Imported template from ${file.name}!`);
+        } catch {
+          showToast("Invalid template JSON file.");
+        }
+      };
+      reader.readAsText(file);
+    });
+    event.target.value = "";
+  }
+
   function loadTemplateDropdown() {
     const sel = document.getElementById("templateSelect");
     const templates = JSON.parse(localStorage.getItem("tidycell_templates") || "{}");
-    sel.innerHTML = `<option value="">Load Saved Template...</option>` +
+    sel.innerHTML = `<option value="">Load Template...</option>` +
       Object.keys(templates).map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("");
   }
 
@@ -630,25 +801,27 @@
     const name = e.target.value;
     if (!name) return;
     const templates = JSON.parse(localStorage.getItem("tidycell_templates") || "{}");
-    const t = templates[name];
-    if (!t) return;
-    if (typeof t.includeSourceFile === "boolean") {
-      document.getElementById("includeSourceFile").checked = t.includeSourceFile;
-    }
-    if (t.columns) {
-      rawHeaders.forEach(h => {
-        if (t.columns[h]) columnConfig[h] = { ...t.columns[h] };
-      });
-      renderColumnGrid();
-    }
+    applyTemplateObj(templates[name]);
     showToast(`Applied template "${name}".`);
   });
 
-  // Exports
+  // Exports with Auto-Fit Column Widths
   function exportExcel() {
     requirePro(() => {
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.json_to_sheet(cleanedRows, { header: activeOutputHeaders });
+
+      // Auto-fit column widths based on header and sample rows
+      const sample = cleanedRows.slice(0, 200);
+      ws["!cols"] = activeOutputHeaders.map(h => {
+        let maxLen = String(h).length;
+        sample.forEach(r => {
+          const len = String(r[h] !== undefined ? r[h] : "").length;
+          if (len > maxLen) maxLen = len;
+        });
+        return { wch: Math.min(Math.max(maxLen + 3, 10), 42) };
+      });
+
       XLSX.utils.book_append_sheet(wb, ws, "Cleaned Data");
       XLSX.writeFile(wb, "TidyCell_Export.xlsx");
       showToast("Excel (.xlsx) downloaded!");
