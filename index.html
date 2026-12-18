@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TidyCell — Local CSV & Excel Cleaner & Merger</title>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #f8fafc;
@@ -35,7 +35,7 @@
       z-index: 40;
     }
     .header-inner {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 0 auto;
       display: flex;
       align-items: center;
@@ -73,10 +73,10 @@
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
     /* Layout */
-    main { max-width: 1120px; margin: 28px auto; padding: 0 24px; display: flex; flex-direction: column; gap: 24px; }
+    main { max-width: 1180px; margin: 28px auto; padding: 0 24px; display: flex; flex-direction: column; gap: 24px; }
     .hero { text-align: center; padding: 24px 16px 8px; }
     .hero h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; }
-    .hero p { color: var(--muted); max-width: 680px; margin: 0 auto; font-size: 0.98rem; }
+    .hero p { color: var(--muted); max-width: 720px; margin: 0 auto; font-size: 0.98rem; }
 
     .card {
       background: var(--surface); border: 1px solid var(--border);
@@ -124,7 +124,7 @@
     /* Dynamic Column List */
     .col-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
     .col-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 10px;
     }
     .col-item {
       border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
@@ -133,11 +133,11 @@
     }
     .col-item.excluded { opacity: 0.5; background: #f1f5f9; }
     .col-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .col-check { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; overflow: hidden; }
-    .col-check span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 155px; }
+    .col-check { display: flex; align-items: center; gap: 8px; font-size: 0.84rem; font-weight: 600; cursor: pointer; overflow: hidden; }
+    .col-check span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
     .col-type {
       font-size: 0.72rem; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border);
-      background: white; color: var(--text); cursor: pointer;
+      background: white; color: var(--text); cursor: pointer; max-width: 145px;
     }
     .col-rename {
       width: 100%; font-size: 0.76rem; padding: 5px 8px; border-radius: 6px;
@@ -146,7 +146,7 @@
     .col-rename:focus { outline: none; border-color: var(--primary); }
 
     /* Table */
-    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; max-height: 360px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; max-height: 380px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
     th { background: #f8fafc; font-weight: 700; position: sticky; top: 0; z-index: 2; }
@@ -187,9 +187,7 @@
     .price-tag span { font-size: 0.9rem; font-weight: 500; color: var(--muted); }
     .perk-list { list-style: none; margin: 16px 0 22px; display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem; }
     .perk-list li::before { content: "✓ "; color: var(--success); font-weight: 800; }
-    .trust-note {
-      text-align: center; font-size: 0.78rem; color: var(--muted); margin-top: 10px;
-    }
+    .trust-note { text-align: center; font-size: 0.78rem; color: var(--muted); margin-top: 10px; }
 
     /* Toast */
     .toast {
@@ -226,7 +224,7 @@
 <main>
   <section class="hero">
     <h1>Clean & Merge Messy Spreadsheets in Seconds</h1>
-    <p>Upload any CSV, TXT, or Excel file—automatically detect headers, rename columns, standardize dates & numbers, remove duplicates, and export spotless Excel or CSV files <strong>100% locally in your browser</strong>.</p>
+    <p>Upload any CSV, TXT, or Excel file—automatically detect headers, rename columns, standardize names, emails, phones, booleans, dates, percentages & currencies, remove duplicates, and export spotless Excel or CSV files <strong>100% locally in your browser</strong>.</p>
   </section>
 
   <!-- Step 1: Upload -->
@@ -273,6 +271,9 @@
       <label class="rule-item">
         <input type="checkbox" id="trimSpaces" checked /> Trim & collapse extra spaces
       </label>
+      <label class="rule-item">
+        <input type="checkbox" id="nullToBlank" checked /> Convert N/A & null → blank
+      </label>
       <label class="rule-item" style="margin-left:auto;">
         <input type="checkbox" id="includeSourceFile" checked /> Include <strong>SourceFile</strong>
       </label>
@@ -281,6 +282,7 @@
     <div class="col-actions">
       <button class="btn btn-secondary btn-sm" onclick="toggleAllColumns(true)">Select All</button>
       <button class="btn btn-secondary btn-sm" onclick="toggleAllColumns(false)">Clear All</button>
+      <button class="btn btn-secondary btn-sm" onclick="autoDetectAllTypes()">✨ Auto-Detect Formats</button>
       <span style="font-size:0.78rem; color:var(--muted); margin-left:auto;">Tip: rename any column below to match your target layout</span>
     </div>
 
@@ -336,11 +338,27 @@
 
 <script>
   const STRIPE_PAYMENT_LINK = "https://buy.stripe.com/eVq4gzfQNfmg4wIbaM2ZO02";
+  const FORMAT_OPTIONS = [
+    { val: "text", label: "Text (Clean)" },
+    { val: "titlecase", label: "Title Case" },
+    { val: "uppercase", label: "UPPERCASE" },
+    { val: "lowercase", label: "lowercase" },
+    { val: "email", label: "Email (Clean)" },
+    { val: "phone", label: "Phone (Clean)" },
+    { val: "boolean", label: "Boolean (Yes/No)" },
+    { val: "date", label: "Date (dd/mm/yyyy)" },
+    { val: "number", label: "Number / Amount (0.00)" },
+    { val: "integer", label: "Integer (Whole #)" },
+    { val: "percent", label: "Percentage (%)" },
+    { val: "text_id", label: "Text ID (Keep Zeros)" },
+    { val: "strip_special", label: "Strip Special Chars" }
+  ];
+
   let uploadedFiles = [];
   let rawHeaders = [];
-  let columnConfig = {}; // { origName: { keep: true, type: 'text'|'number'|'date', rename: origName } }
+  let columnConfig = {}; // { origName: { keep: true, type: 'text', rename: origName } }
   let activeOutputHeaders = [];
-  let activeOutputTypes = {}; // { outputHeader: 'text'|'number'|'date' }
+  let activeOutputTypes = {};
   let cleanedRows = [];
   let auditStats = { inputRows: 0, emptyDropped: 0, dupesRemoved: 0 };
 
@@ -354,9 +372,7 @@
     updateProUI();
   }
 
-  function isPro() {
-    return localStorage.getItem("tidycell_pro") === "true";
-  }
+  function isPro() { return localStorage.getItem("tidycell_pro") === "true"; }
 
   function updateProUI() {
     const badge = document.getElementById("planBadge");
@@ -448,7 +464,7 @@
           renderFileList();
           refreshColumnSelector();
           document.getElementById("mappingCard").classList.remove("hidden");
-          showToast(`Loaded ${addedSheets} sheet(s) from ${file.name}.`);
+          showToast(`Loaded ${addedSheets} sheet(s) with smart format detection.`);
         } else {
           showToast(`No data rows found in ${file.name}.`);
         }
@@ -479,6 +495,29 @@
       return obj;
     });
     return { headers, rows };
+  }
+
+  function guessColumnType(headerName) {
+    const h = headerName.toLowerCase();
+    if (/email/.test(h)) return "email";
+    if (/phone|tel|mobile/.test(h)) return "phone";
+    if (/postal|zip|code_id/.test(h)) return "text_id";
+    if (/date|_dt|timestamp|time/.test(h)) return "date";
+    if (/pct|percent|rate|discount/.test(h)) return "percent";
+    if (/qty|quantity|count/.test(h)) return "integer";
+    if (/amount|amt|price|cost|total|fee|gross|net|currency/.test(h)) return "number";
+    if (/active|flag|bool|is_|has_|status/.test(h)) return "boolean";
+    if (/name|full_name|customer/.test(h)) return "titlecase";
+    if (/notes|comment|remark/.test(h)) return "strip_special";
+    return "text";
+  }
+
+  function autoDetectAllTypes() {
+    rawHeaders.forEach(h => {
+      if (columnConfig[h]) columnConfig[h].type = guessColumnType(h);
+    });
+    renderColumnGrid();
+    showToast("Auto-detected column formats!");
   }
 
   function renderFileList() {
@@ -515,11 +554,10 @@
 
     rawHeaders.forEach(h => {
       if (!columnConfig[h]) {
-        columnConfig[h] = { keep: true, type: "text", rename: h };
+        columnConfig[h] = { keep: true, type: guessColumnType(h), rename: h };
       }
     });
 
-    // Update dedupe dropdown
     const dedupeSel = document.getElementById("dedupeColumn");
     const prevVal = dedupeSel.value;
     dedupeSel.innerHTML = `<option value="__ALL__">All selected columns</option>` +
@@ -533,6 +571,9 @@
     const grid = document.getElementById("columnGrid");
     grid.innerHTML = rawHeaders.map((h, idx) => {
       const cfg = columnConfig[h];
+      const optionsHtml = FORMAT_OPTIONS.map(o =>
+        `<option value="${o.val}" ${cfg.type === o.val ? "selected" : ""}>${o.label}</option>`
+      ).join("");
       return `
         <div class="col-item ${cfg.keep ? "" : "excluded"}" id="colItem-${idx}">
           <div class="col-top">
@@ -541,9 +582,7 @@
               <span>${escapeHtml(h)}</span>
             </label>
             <select class="col-type" onchange="setColumnType(${idx}, this.value)" title="Format mode">
-              <option value="text" ${cfg.type === "text" ? "selected" : ""}>Text</option>
-              <option value="number" ${cfg.type === "number" ? "selected" : ""}>Number (0.00)</option>
-              <option value="date" ${cfg.type === "date" ? "selected" : ""}>Date (dd/mm/yyyy)</option>
+              ${optionsHtml}
             </select>
           </div>
           <input class="col-rename" type="text" value="${escapeHtml(cfg.rename || h)}"
@@ -568,43 +607,125 @@
     renderColumnGrid();
   }
 
-  // Format Helpers
-  function cleanText(val, trimSpaces) {
+  // Cleaning & Formatting Functions
+  function normalizeNull(val, nullToBlank) {
     if (val === null || val === undefined) return "";
-    const str = String(val);
-    if (!trimSpaces) return str;
-    return str.trim().replace(/\s+/g, " ");
+    const s = String(val).trim();
+    if (nullToBlank && /^(n\/a|na|null|none|-)$/i.test(s)) return "";
+    return String(val);
+  }
+
+  function cleanText(val, trimSpaces) {
+    let str = String(val);
+    str = str.replace(/[\r\n]+/g, " ");
+    return trimSpaces ? str.trim().replace(/\s+/g, " ") : str;
+  }
+
+  function toTitleCase(val, trimSpaces) {
+    const s = cleanText(val, trimSpaces);
+    if (!s) return "";
+    return s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  function formatEmail(val) {
+    return cleanText(val, true).toLowerCase().replace(/\s+/g, "");
+  }
+
+  function formatPhone(val) {
+    const s = cleanText(val, true);
+    if (!s) return "";
+    const hasPlus = s.startsWith("+");
+    const digits = s.replace(/[^\d]/g, "");
+    return digits ? (hasPlus ? "+" + digits : digits) : "";
+  }
+
+  function formatBoolean(val) {
+    const s = cleanText(val, true).toLowerCase();
+    if (!s) return "";
+    if (["y", "yes", "true", "1"].includes(s)) return "Yes";
+    if (["n", "no", "false", "0"].includes(s)) return "No";
+    return cleanText(val, true);
+  }
+
+  function stripSpecial(val, trimSpaces) {
+    let s = cleanText(val, trimSpaces);
+    if (!s) return "";
+    // Remove special symbols except basic letters, digits, spaces, hyphen, comma, period
+    s = s.replace(/[^a-zA-Z0-9\s\-.,]/g, "");
+    return trimSpaces ? s.trim().replace(/\s+/g, " ") : s;
   }
 
   function parseNumber(val) {
-    if (val === null || val === undefined || String(val).trim() === "") return "";
     let str = String(val).trim();
+    if (!str) return "";
     const isParenNeg = str.startsWith("(") && str.endsWith(")");
-    str = str.replace(/[$,()\s]/g, "");
+    // Strip currency codes (SGD, USD, MYR, AUD, etc.), $, commas, parens, spaces
+    str = str.replace(/[A-Za-z$,()\s]/g, "");
     const num = parseFloat(str);
-    if (isNaN(num)) return String(val).trim();
+    if (isNaN(num)) return "";
     return Number((isParenNeg ? -Math.abs(num) : num).toFixed(2));
+  }
+
+  function parseInteger(val) {
+    let str = String(val).trim();
+    if (!str) return "";
+    str = str.replace(/[A-Za-z$,()\s]/g, "");
+    const num = parseFloat(str);
+    if (isNaN(num)) return "";
+    return Math.round(num);
+  }
+
+  function parsePercent(val) {
+    let str = String(val).trim();
+    if (!str) return "";
+    const hasPct = str.includes("%");
+    const num = parseFloat(str.replace(/[^\d.\-]/g, ""));
+    if (isNaN(num)) return "";
+    const pctVal = (!hasPct && Math.abs(num) <= 1 && num !== 0) ? num * 100 : num;
+    return `${pctVal.toFixed(2)}%`;
   }
 
   function pad2(n) { return String(n).padStart(2, "0"); }
 
   function formatDateVal(val) {
-    if (val === null || val === undefined || String(val).trim() === "") return "";
     const str = String(val).trim();
+    if (!str) return "";
 
-    // Match dd/mm/yyyy hh:mm:ss or dd/mm/yyyy
     const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/);
     if (dmy) {
       const [, d, m, y, hh = "00", mm = "00", ss = "00"] = dmy;
       return `${pad2(d)}/${pad2(m)}/${y} ${pad2(hh)}:${pad2(mm)}:${pad2(ss)}`;
     }
-
-    // Fallback to JS Date parse (handles ISO 2026-12-01, "Dec 1, 2026", etc.)
+    const ymd = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/);
+    if (ymd) {
+      const [, y, m, d, hh = "00", mm = "00", ss = "00"] = ymd;
+      return `${pad2(d)}/${pad2(m)}/${y} ${pad2(hh)}:${pad2(mm)}:${pad2(ss)}`;
+    }
     const dt = new Date(str);
     if (!isNaN(dt.getTime())) {
       return `${pad2(dt.getDate())}/${pad2(dt.getMonth() + 1)}/${dt.getFullYear()} ${pad2(dt.getHours())}:${pad2(dt.getMinutes())}:${pad2(dt.getSeconds())}`;
     }
     return str;
+  }
+
+  function formatCellValue(rawVal, type, trimSpaces, nullToBlank) {
+    const base = normalizeNull(rawVal, nullToBlank);
+    if (base === "") return "";
+    switch (type) {
+      case "titlecase": return toTitleCase(base, trimSpaces);
+      case "uppercase": return cleanText(base, trimSpaces).toUpperCase();
+      case "lowercase": return cleanText(base, trimSpaces).toLowerCase();
+      case "email": return formatEmail(base);
+      case "phone": return formatPhone(base);
+      case "boolean": return formatBoolean(base);
+      case "date": return formatDateVal(base);
+      case "number": return parseNumber(base);
+      case "integer": return parseInteger(base);
+      case "percent": return parsePercent(base);
+      case "text_id": return cleanText(base, true);
+      case "strip_special": return stripSpecial(base, trimSpaces);
+      default: return cleanText(base, trimSpaces);
+    }
   }
 
   function processData() {
@@ -614,6 +735,7 @@
     const includeSource = document.getElementById("includeSourceFile").checked;
     const removeEmpty = document.getElementById("removeEmptyRows").checked;
     const trimSpaces = document.getElementById("trimSpaces").checked;
+    const nullToBlank = document.getElementById("nullToBlank").checked;
     const removeDupes = document.getElementById("removeDuplicates").checked;
     const dedupeKeyCol = document.getElementById("dedupeColumn").value;
 
@@ -644,14 +766,7 @@
         if (includeSource) out["SourceFile"] = file.name;
         selectedCols.forEach(orig => {
           const outName = columnConfig[orig].rename || orig;
-          const rawVal = r[orig] !== undefined ? r[orig] : "";
-          const type = columnConfig[orig].type;
-          let cleaned = "";
-
-          if (type === "number") cleaned = parseNumber(rawVal);
-          else if (type === "date") cleaned = formatDateVal(rawVal);
-          else cleaned = cleanText(rawVal, trimSpaces);
-
+          const cleaned = formatCellValue(r[orig], columnConfig[orig].type, trimSpaces, nullToBlank);
           if (cleaned !== "") hasAnyData = true;
           out[outName] = cleaned;
         });
@@ -664,10 +779,7 @@
         if (removeDupes) {
           let key = "";
           if (dedupeKeyCol === "__ALL__") {
-            key = activeOutputHeaders
-              .filter(h => h !== "SourceFile")
-              .map(h => String(out[h]))
-              .join("||");
+            key = activeOutputHeaders.filter(h => h !== "SourceFile").map(h => String(out[h])).join("||");
           } else {
             const targetOutName = columnConfig[dedupeKeyCol]?.rename || dedupeKeyCol;
             key = String(out[targetOutName] !== undefined ? out[targetOutName] : "");
@@ -697,16 +809,17 @@
       <div class="stat"><div class="stat-label">Empty Dropped</div><div class="stat-val">${auditStats.emptyDropped.toLocaleString()}</div></div>
     `;
 
-    const numericCols = activeOutputHeaders.filter(h => activeOutputTypes[h] === "number");
+    const numericCols = activeOutputHeaders.filter(h => activeOutputTypes[h] === "number" || activeOutputTypes[h] === "integer");
     numericCols.slice(0, 2).forEach(col => {
+      const isInt = activeOutputTypes[col] === "integer";
       const sum = cleanedRows.reduce((s, r) => s + (typeof r[col] === "number" ? r[col] : 0), 0);
-      statsHtml += `<div class="stat"><div class="stat-label">Sum: ${escapeHtml(col)}</div><div class="stat-val">${sum.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div></div>`;
+      statsHtml += `<div class="stat"><div class="stat-label">Sum: ${escapeHtml(col)}</div><div class="stat-val">${sum.toLocaleString(undefined, { minimumFractionDigits: isInt ? 0 : 2, maximumFractionDigits: isInt ? 0 : 2 })}</div></div>`;
     });
     document.getElementById("statsBar").innerHTML = statsHtml;
 
     const thead = document.querySelector("#previewTable thead");
     thead.innerHTML = `<tr>${activeOutputHeaders.map(h => {
-      const isNum = activeOutputTypes[h] === "number";
+      const isNum = activeOutputTypes[h] === "number" || activeOutputTypes[h] === "integer";
       return `<th class="${isNum ? "num" : ""}">${escapeHtml(h)}</th>`;
     }).join("")}</tr>`;
 
@@ -714,14 +827,16 @@
     tbody.innerHTML = cleanedRows.slice(0, 100).map(r => `
       <tr>${activeOutputHeaders.map(h => {
         const val = r[h];
+        const t = activeOutputTypes[h];
         const isNum = typeof val === "number";
         const cls = isNum ? `num ${val < 0 ? "neg" : val > 0 ? "pos" : ""}` : "";
-        return `<td class="${cls}">${isNum ? val.toFixed(2) : escapeHtml(val)}</td>`;
+        const display = isNum ? (t === "integer" ? val.toString() : val.toFixed(2)) : escapeHtml(val);
+        return `<td class="${cls}">${display}</td>`;
       }).join("")}</tr>
     `).join("");
   }
 
-  // Templates (localStorage + JSON Export/Import)
+  // Templates
   function getCurrentTemplateObj() {
     return {
       includeSourceFile: document.getElementById("includeSourceFile").checked,
@@ -729,16 +844,16 @@
       dedupeColumn: document.getElementById("dedupeColumn").value,
       removeEmptyRows: document.getElementById("removeEmptyRows").checked,
       trimSpaces: document.getElementById("trimSpaces").checked,
+      nullToBlank: document.getElementById("nullToBlank").checked,
       columns: columnConfig
     };
   }
 
   function applyTemplateObj(t) {
     if (!t) return;
-    if (typeof t.includeSourceFile === "boolean") document.getElementById("includeSourceFile").checked = t.includeSourceFile;
-    if (typeof t.removeDuplicates === "boolean") document.getElementById("removeDuplicates").checked = t.removeDuplicates;
-    if (typeof t.removeEmptyRows === "boolean") document.getElementById("removeEmptyRows").checked = t.removeEmptyRows;
-    if (typeof t.trimSpaces === "boolean") document.getElementById("trimSpaces").checked = t.trimSpaces;
+    ["includeSourceFile", "removeDuplicates", "removeEmptyRows", "trimSpaces", "nullToBlank"].forEach(id => {
+      if (typeof t[id] === "boolean") document.getElementById(id).checked = t[id];
+    });
     if (t.dedupeColumn) document.getElementById("dedupeColumn").value = t.dedupeColumn;
     if (t.columns) {
       rawHeaders.forEach(h => {
@@ -778,8 +893,7 @@
       const reader = new FileReader();
       reader.onload = e => {
         try {
-          const obj = JSON.parse(e.target.result);
-          applyTemplateObj(obj);
+          applyTemplateObj(JSON.parse(e.target.result));
           showToast(`Imported template from ${file.name}!`);
         } catch {
           showToast("Invalid template JSON file.");
@@ -805,13 +919,25 @@
     showToast(`Applied template "${name}".`);
   });
 
-  // Exports with Auto-Fit Column Widths
+  // Exports (with text_id leading-zero protection + auto-fit widths)
   function exportExcel() {
     requirePro(() => {
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.json_to_sheet(cleanedRows, { header: activeOutputHeaders });
 
-      // Auto-fit column widths based on header and sample rows
+      // Force text cell type on text_id columns so Excel keeps leading zeros
+      activeOutputHeaders.forEach((h, cIdx) => {
+        if (activeOutputTypes[h] === "text_id") {
+          for (let rIdx = 1; rIdx <= cleanedRows.length; rIdx++) {
+            const addr = XLSX.utils.encode_cell({ r: rIdx, c: cIdx });
+            if (ws[addr] && ws[addr].v !== "") {
+              ws[addr].t = "s";
+              ws[addr].v = String(ws[addr].v);
+            }
+          }
+        }
+      });
+
       const sample = cleanedRows.slice(0, 200);
       ws["!cols"] = activeOutputHeaders.map(h => {
         let maxLen = String(h).length;
