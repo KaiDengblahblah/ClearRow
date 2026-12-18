@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClearRow — Local CSV Cleaner & Merger</title>
+  <title>TidyCell — Local CSV Cleaner & Merger</title>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
@@ -46,7 +46,7 @@
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; color: var(--text); }
     .brand-icon {
       width: 34px; height: 34px; border-radius: 9px;
-      background: linear-gradient(135deg, #4f46e5, #06b6d4);
+      background: linear-gradient(135deg, #4f46e5, #0ea5e9);
       display: grid; place-items: center;
       box-shadow: 0 2px 6px rgb(79 70 229 / 0.25);
     }
@@ -185,18 +185,18 @@
   <div class="header-inner">
     <div class="brand">
       <div class="brand-icon" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="4" y1="7" x2="20" y2="7" />
-          <line x1="4" y1="12" x2="14" y2="12" />
-          <line x1="4" y1="17" x2="17" y2="17" />
-          <polyline points="16 14 18 16 21 12" stroke="#a7f3d0" />
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="3" />
+          <line x1="3" y1="9" x2="21" y2="9" />
+          <line x1="9" y1="21" x2="9" y2="9" />
+          <polyline points="13 15 15 17 18.5 13.5" stroke="#a7f3d0" stroke-width="2.4" />
         </svg>
       </div>
-      <span>ClearRow</span>
+      <span>TidyCell</span>
     </div>
     <div class="header-actions">
       <span class="badge" id="planBadge">Free Preview Mode</span>
-      <button class="btn btn-primary btn-sm" id="upgradeBtn" onclick="openPaywall()">Upgrade to Pro — SGD 20/mo</button>
+      <button class="btn btn-primary btn-sm" id="upgradeBtn" onclick="openPaywall()">Upgrade to Pro — SGD 19.90/mo</button>
     </div>
   </div>
 </header>
@@ -204,7 +204,7 @@
 <main>
   <section class="hero">
     <h1>Clean & Merge Messy Spreadsheets in Seconds</h1>
-    <p>Built for individuals, teams, and enterprises. Upload any CSV export—sales reports, expenses, payouts, or logs—choose the exact columns to keep, clean numbers automatically, and export clean Excel or CSV files <strong>100% locally in your browser</strong>.</p>
+    <p>Built for individuals, teams, and enterprises. Upload any CSV export—sales reports, expenses, payouts, or logs—choose the exact columns to keep, clean numbers automatically, and export spotless Excel or CSV files <strong>100% locally in your browser</strong>.</p>
   </section>
 
   <!-- Step 1: Upload -->
@@ -274,9 +274,9 @@
 <div class="modal-backdrop" id="paywallModal">
   <div class="modal">
     <button class="modal-close" onclick="closePaywall()">×</button>
-    <h2>Upgrade to ClearRow Pro</h2>
+    <h2>Upgrade to TidyCell Pro</h2>
     <p style="color:var(--muted); font-size:0.9rem;">Unlock unlimited clean exports and reusable column templates for yourself or your team.</p>
-    <div class="price-tag">SGD 20 <span>/ month</span></div>
+    <div class="price-tag">SGD 19.90 <span>/ month</span></div>
     <ul class="perk-list">
       <li>Unlimited Excel (.xlsx) & Clean CSV exports</li>
       <li>Save reusable column-selection templates</li>
@@ -303,15 +303,15 @@
   function initProStatus() {
     const params = new URLSearchParams(window.location.search);
     if (params.get("paid") === "1") {
-      localStorage.setItem("clearrow_pro", "true");
-      showToast("Payment confirmed! ClearRow Pro is now unlocked.");
+      localStorage.setItem("tidycell_pro", "true");
+      showToast("Payment confirmed! TidyCell Pro is now unlocked.");
       window.history.replaceState({}, document.title, window.location.pathname);
     }
     updateProUI();
   }
 
   function isPro() {
-    return localStorage.getItem("clearrow_pro") === "true";
+    return localStorage.getItem("tidycell_pro") === "true";
   }
 
   function updateProUI() {
@@ -561,12 +561,12 @@
     requirePro(() => {
       const name = prompt("Enter a name for this column template (e.g. Monthly Export):");
       if (!name) return;
-      const templates = JSON.parse(localStorage.getItem("clearrow_templates") || "{}");
+      const templates = JSON.parse(localStorage.getItem("tidycell_templates") || "{}");
       templates[name] = {
         includeSourceFile: document.getElementById("includeSourceFile").checked,
         columns: columnConfig
       };
-      localStorage.setItem("clearrow_templates", JSON.stringify(templates));
+      localStorage.setItem("tidycell_templates", JSON.stringify(templates));
       loadTemplateDropdown();
       showToast(`Saved template "${name}"!`);
     });
@@ -574,7 +574,7 @@
 
   function loadTemplateDropdown() {
     const sel = document.getElementById("templateSelect");
-    const templates = JSON.parse(localStorage.getItem("clearrow_templates") || "{}");
+    const templates = JSON.parse(localStorage.getItem("tidycell_templates") || "{}");
     sel.innerHTML = `<option value="">Load Saved Template...</option>` +
       Object.keys(templates).map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("");
   }
@@ -582,7 +582,7 @@
   document.getElementById("templateSelect").addEventListener("change", e => {
     const name = e.target.value;
     if (!name) return;
-    const templates = JSON.parse(localStorage.getItem("clearrow_templates") || "{}");
+    const templates = JSON.parse(localStorage.getItem("tidycell_templates") || "{}");
     const t = templates[name];
     if (!t) return;
     if (typeof t.includeSourceFile === "boolean") {
@@ -603,7 +603,7 @@
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.json_to_sheet(cleanedRows, { header: activeOutputHeaders });
       XLSX.utils.book_append_sheet(wb, ws, "Cleaned Data");
-      XLSX.writeFile(wb, "ClearRow_Export.xlsx");
+      XLSX.writeFile(wb, "TidyCell_Export.xlsx");
       showToast("Excel (.xlsx) downloaded!");
     });
   }
@@ -614,7 +614,7 @@
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "ClearRow_Clean.csv";
+      a.download = "TidyCell_Clean.csv";
       a.click();
       showToast("Clean CSV downloaded!");
     });
