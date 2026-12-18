@@ -3,610 +3,1200 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BankClean SG — Local Bank & Gateway CSV Converter</title>
-  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <style>
-    :root {
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --muted: #64748b;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --success: #10b981;
-      --success-bg: #ecfdf5;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --radius: 12px;
-      --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.05);
-    }
+  <title>ClearRow — Instant Data Prep & File Cleaning for Everyone</title>
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 60px; }
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-    /* Header */
-    header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 16px 24px;
-      position: sticky;
-      top: 0;
-      z-index: 40;
-    }
-    .header-inner {
-      max-width: 1120px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.2rem; letter-spacing: -0.02em; }
-    .brand-icon {
-      width: 34px; height: 34px; border-radius: 9px;
-      background: linear-gradient(135deg, #2563eb, #0ea5e9);
-      color: white; display: grid; place-items: center; font-size: 1rem;
-    }
-    .header-actions { display: flex; align-items: center; gap: 12px; }
-    .badge {
-      font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-      background: #eff6ff; color: var(--primary); border: 1px solid #bfdbfe;
-    }
-    .badge.pro { background: var(--success-bg); color: #047857; border-color: #a7f3d0; }
-
-    /* Buttons */
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 10px 16px; border-radius: 8px; font-size: 0.875rem; font-weight: 600;
-      border: 1px solid transparent; cursor: pointer; transition: all 0.15s ease;
-    }
-    .btn-primary { background: var(--primary); color: white; }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-secondary { background: white; color: var(--text); border-color: var(--border); }
-    .btn-secondary:hover { background: #f1f5f9; }
-    .btn-success { background: var(--success); color: white; }
-    .btn-success:hover { background: #059669; }
-    .btn-sm { padding: 7px 12px; font-size: 0.8rem; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-    /* Layout */
-    main { max-width: 1120px; margin: 28px auto; padding: 0 24px; display: flex; flex-direction: column; gap: 24px; }
-    .hero { text-align: center; padding: 24px 16px 8px; }
-    .hero h1 { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; }
-    .hero p { color: var(--muted); max-width: 640px; margin: 0 auto; font-size: 0.98rem; }
-
-    .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow);
-    }
-    .card-header {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 16px; gap: 12px; flex-wrap: wrap;
-    }
-    .card-title { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-    .step-num {
-      width: 24px; height: 24px; border-radius: 50%; background: #eff6ff; color: var(--primary);
-      display: inline-grid; place-items: center; font-size: 0.8rem; font-weight: 700;
-    }
-
-    /* Dropzone */
-    .dropzone {
-      border: 2px dashed #cbd5e1; border-radius: var(--radius); padding: 36px 20px;
-      text-align: center; background: #f8fafc; cursor: pointer; transition: all 0.2s;
-    }
-    .dropzone:hover, .dropzone.dragover { border-color: var(--primary); background: #eff6ff; }
-    .dropzone input { display: none; }
-    .dropzone-icon { font-size: 2rem; margin-bottom: 8px; }
-    .dropzone strong { color: var(--primary); }
-    .file-list { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
-    .file-pill {
-      background: #f1f5f9; border: 1px solid var(--border); border-radius: 6px;
-      padding: 6px 10px; font-size: 0.8rem; display: flex; align-items: center; gap: 8px;
-    }
-    .file-pill button { background: none; border: none; color: var(--muted); cursor: pointer; font-weight: bold; }
-    .file-pill button:hover { color: var(--danger); }
-
-    /* Mapping Grid */
-    .mapping-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;
-    }
-    .field label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
-    .field select, .field input {
-      width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border);
-      font-size: 0.875rem; background: white; color: var(--text);
-    }
-
-    /* Table */
-    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; max-height: 360px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
-    th { background: #f8fafc; font-weight: 700; position: sticky; top: 0; z-index: 2; }
-    tr:last-child td { border-bottom: none; }
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .neg { color: #dc2626; }
-    .pos { color: #059669; }
-
-    /* Stats */
-    .stats-bar { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
-    .stat {
-      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
-      padding: 10px 14px; min-width: 130px;
-    }
-    .stat-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
-    .stat-val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
-
-    /* Toolbar */
-    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgb(15 23 42 / 0.55); backdrop-filter: blur(4px);
-      display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: white; border-radius: 16px; max-width: 440px; width: 100%;
-      padding: 28px; box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.15); position: relative;
-    }
-    .modal-close {
-      position: absolute; top: 14px; right: 16px; background: none; border: none;
-      font-size: 1.3rem; color: var(--muted); cursor: pointer;
-    }
-    .modal h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; }
-    .price-tag { font-size: 2rem; font-weight: 800; margin: 12px 0 4px; color: var(--text); }
-    .price-tag span { font-size: 0.9rem; font-weight: 500; color: var(--muted); }
-    .perk-list { list-style: none; margin: 16px 0 22px; display: flex; flex-direction: column; gap: 8px; font-size: 0.9rem; }
-    .perk-list li::before { content: "✓ "; color: var(--success); font-weight: 800; }
-
-    /* Toast */
-    .toast {
-      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: white;
-      padding: 12px 18px; border-radius: 10px; font-size: 0.875rem; font-weight: 500;
-      box-shadow: var(--shadow); transform: translateY(80px); opacity: 0; transition: all 0.25s ease; z-index: 200;
-    }
-    .toast.show { transform: translateY(0); opacity: 1; }
-    .hidden { display: none !important; }
-  </style>
-</head>
-<body>
-
-<header>
-  <div class="header-inner">
-    <div class="brand">
-      <div class="brand-icon">BC</div>
-      <span>BankClean SG</span>
-    </div>
-    <div class="header-actions">
-      <span class="badge" id="planBadge">Free Preview Mode</span>
-      <button class="btn btn-primary btn-sm" id="upgradeBtn" onclick="openPaywall()">Upgrade to Pro — SGD 20/mo</button>
-    </div>
-  </div>
-</header>
-
-<main>
-  <section class="hero">
-    <h1>Clean & Merge Bank CSVs in Seconds</h1>
-    <p>Upload messy DBS IDEAL, Stripe, or PayPal exports. Auto-strip junk top rows, standardize dates & numbers, and export clean Excel or Xero CSV files — <strong>100% locally in your browser</strong>.</p>
-  </section>
-
-  <!-- Step 1: Upload -->
-  <section class="card">
-    <div class="card-header">
-      <div class="card-title"><span class="step-num">1</span> Upload Bank / Gateway CSV Files</div>
-      <span style="font-size:0.8rem; color:var(--muted);">Privacy-first: files never leave your computer</span>
-    </div>
-    <div class="dropzone" id="dropzone">
-      <input type="file" id="fileInput" accept=".csv,.txt" multiple />
-      <div class="dropzone-icon">📂</div>
-      <p><strong>Click to upload</strong> or drag and drop one or more CSV files</p>
-      <p style="font-size:0.8rem; color:var(--muted); margin-top:4px;">Supports messy headers, blank rows, parentheses negatives e.g. (120.50)</p>
-    </div>
-    <div class="file-list" id="fileList"></div>
-  </section>
-
-  <!-- Step 2: Column Mapping -->
-  <section class="card hidden" id="mappingCard">
-    <div class="card-header">
-      <div class="card-title"><span class="step-num">2</span> Verify Auto-Detected Columns</div>
-      <div class="toolbar">
-        <select id="templateSelect" class="btn btn-secondary btn-sm" style="padding:6px 10px;">
-          <option value="">Load Saved Template...</option>
-        </select>
-        <button class="btn btn-secondary btn-sm" onclick="saveTemplate()">💾 Save Template</button>
-      </div>
-    </div>
-    <div class="mapping-grid">
-      <div class="field">
-        <label>Date Column</label>
-        <select id="mapDate"></select>
-      </div>
-      <div class="field">
-        <label>Description / Reference</label>
-        <select id="mapDesc"></select>
-      </div>
-      <div class="field">
-        <label>Amount / Gross (optional if Debit/Credit)</label>
-        <select id="mapAmount"></select>
-      </div>
-      <div class="field">
-        <label>Fee (optional)</label>
-        <select id="mapFee"></select>
-      </div>
-      <div class="field">
-        <label>Net (optional)</label>
-        <select id="mapNet"></select>
-      </div>
-      <div class="field">
-        <label>Currency (optional)</label>
-        <select id="mapCurrency"></select>
-      </div>
-    </div>
-    <div style="margin-top:16px; display:flex; justify-content:flex-end;">
-      <button class="btn btn-primary" onclick="processData()">Clean & Preview Data →</button>
-    </div>
-  </section>
-
-  <!-- Step 3: Preview & Export -->
-  <section class="card hidden" id="previewCard">
-    <div class="card-header">
-      <div class="card-title"><span class="step-num">3</span> Cleaned Preview & Export</div>
-      <div class="toolbar">
-        <button class="btn btn-success btn-sm" onclick="exportExcel()">📊 Export Excel (.xlsx)</button>
-        <button class="btn btn-primary btn-sm" onclick="exportXeroCSV()">🧾 Export Xero CSV</button>
-      </div>
-    </div>
-
-    <div class="stats-bar" id="statsBar"></div>
-
-    <div class="table-wrap">
-      <table id="previewTable">
-        <thead>
-          <tr>
-            <th>Source File</th>
-            <th>Date</th>
-            <th>Description</th>
-            <th class="num">Amount / Gross</th>
-            <th class="num">Fee</th>
-            <th class="num">Net</th>
-            <th>Currency</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
-  </section>
-</main>
-
-<!-- Paywall Modal -->
-<div class="modal-backdrop" id="paywallModal">
-  <div class="modal">
-    <button class="modal-close" onclick="closePaywall()">×</button>
-    <h2>Upgrade to BankClean SG Pro</h2>
-    <p style="color:var(--muted); font-size:0.9rem;">Unlock exports and unlimited saved mapping templates.</p>
-    <div class="price-tag">SGD 20 <span>/ month</span></div>
-    <ul class="perk-list">
-      <li>Multi-tab Excel (.xlsx) & Xero CSV exports</li>
-      <li>Unlimited saved layout templates</li>
-      <li>Multi-file merging & auto-header cleaning</li>
-      <li>100% local processing — zero data uploads</li>
-    </ul>
-    <a class="btn btn-primary" style="width:100%; text-decoration:none;" href="https://buy.stripe.com/8x28wP8oleicd3efr22ZO01" target="_blank" rel="noopener">
-      Subscribe with Stripe →
-    </a>
-  </div>
-</div>
-
-<div class="toast" id="toast"></div>
-
-<script>
-  const STRIPE_PAYMENT_LINK = "https://buy.stripe.com/8x28wP8oleicd3efr22ZO01";
-  let uploadedFiles = [];
-  let rawHeaders = [];
-  let cleanedRows = [];
-
-  // Check Pro status on load (including Stripe redirect ?paid=1)
-  function initProStatus() {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("paid") === "1") {
-      localStorage.setItem("bankclean_pro", "true");
-      showToast("Payment confirmed! BankClean SG Pro is now unlocked.");
-      window.history.replaceState({}, document.title, window.location.pathname);
-    }
-    updateProUI();
-  }
-
-  function isPro() {
-    return localStorage.getItem("bankclean_pro") === "true";
-  }
-
-  function updateProUI() {
-    const badge = document.getElementById("planBadge");
-    const upgradeBtn = document.getElementById("upgradeBtn");
-    if (isPro()) {
-      badge.textContent = "Pro Active";
-      badge.classList.add("pro");
-      upgradeBtn.textContent = "Pro Unlocked ✓";
-      upgradeBtn.classList.remove("btn-primary");
-      upgradeBtn.classList.add("btn-secondary");
-      upgradeBtn.onclick = () => showToast("You already have full Pro access!");
-    } else {
-      badge.textContent = "Free Preview Mode";
-      badge.classList.remove("pro");
-    }
-  }
-
-  function openPaywall() {
-    document.getElementById("paywallModal").classList.add("open");
-  }
-
-  function closePaywall() {
-    document.getElementById("paywallModal").classList.remove("open");
-  }
-
-  function requirePro(callback) {
-    if (isPro()) {
-      callback();
-    } else {
-      openPaywall();
-    }
-  }
-
-  function showToast(msg) {
-    const t = document.getElementById("toast");
-    t.textContent = msg;
-    t.classList.add("show");
-    setTimeout(() => t.classList.remove("show"), 3200);
-  }
-
-  // File Upload & Drag/Drop
-  const dropzone = document.getElementById("dropzone");
-  const fileInput = document.getElementById("fileInput");
-
-  dropzone.addEventListener("click", () => fileInput.click());
-  dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
-  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
-  dropzone.addEventListener("drop", e => {
-    e.preventDefault();
-    dropzone.classList.remove("dragover");
-    handleFiles(Array.from(e.dataTransfer.files));
-  });
-  fileInput.addEventListener("change", e => handleFiles(Array.from(e.target.files)));
-
-  function handleFiles(files) {
-    const valid = files.filter(f => f.name.endsWith(".csv") || f.name.endsWith(".txt"));
-    if (!valid.length) return showToast("Please upload CSV or TXT files.");
-
-    valid.forEach(file => {
-      Papa.parse(file, {
-        complete: res => {
-          const parsed = detectHeaderAndRows(res.data);
-          uploadedFiles.push({ name: file.name, headers: parsed.headers, rows: parsed.rows });
-          renderFileList();
-          refreshHeaderOptions();
-          document.getElementById("mappingCard").classList.remove("hidden");
-        },
-        skipEmptyLines: true
-      });
-    });
-  }
-
-  function detectHeaderAndRows(grid) {
-    const keywords = ["date", "description", "amount", "gross", "fee", "net", "debit", "credit", "balance", "currency", "details", "narrative", "reference"];
-    let bestIdx = 0;
-    let bestScore = -1;
-
-    for (let i = 0; i < Math.min(grid.length, 25); i++) {
-      const row = grid[i];
-      if (!row || row.length < 2) continue;
-      let score = 0;
-      row.forEach(cell => {
-        const val = String(cell || "").toLowerCase().trim();
-        if (keywords.some(k => new RegExp(`\\b${k}\\b`).test(val))) score += 2;
-      });
-      if (score > bestScore) {
-        bestScore = score;
-        bestIdx = i;
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            navy: '#0F172A',
+            'navy-light': '#1E293B',
+            cyan: {
+              brand: '#00D4B2',
+              dark: '#00B396',
+            },
+            teal: {
+              electric: '#0EA5E9',
+              dark: '#0284C7',
+            },
+            slate: {
+              soft: '#64748B',
+            },
+          },
+          boxShadow: {
+            soft: '0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04)',
+          }
+        }
       }
     }
+  </script>
 
-    const headers = grid[bestIdx].map((h, i) => String(h || `Column ${i + 1}`).trim());
-    const rows = grid.slice(bestIdx + 1).map(r => {
-      const obj = {};
-      headers.forEach((h, i) => obj[h] = r[i] !== undefined ? r[i] : "");
-      return obj;
-    });
-    return { headers, rows };
-  }
+  <!-- PapaParse for fast, chunked CSV parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <!-- SheetJS (xlsx) for Excel import and multi-tab export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
-  function renderFileList() {
-    const list = document.getElementById("fileList");
-    list.innerHTML = uploadedFiles.map((f, i) => `
-      <div class="file-pill">
-        <span>📄 ${f.name} (${f.rows.length} rows)</span>
-        <button onclick="removeFile(${i})" title="Remove">×</button>
-      </div>
-    `).join("");
-  }
-
-  function removeFile(i) {
-    uploadedFiles.splice(i, 1);
-    renderFileList();
-    if (!uploadedFiles.length) {
-      document.getElementById("mappingCard").classList.add("hidden");
-      document.getElementById("previewCard").classList.add("hidden");
-    } else {
-      refreshHeaderOptions();
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
     }
-  }
+    .dropzone-active {
+      border-color: #00D4B2 !important;
+      background-color: rgba(0, 212, 178, 0.06) !important;
+      transform: scale(1.005);
+    }
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #F1F5F9;
+      border-radius: 999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-[#00D4B2]/20 selection:text-[#0F172A]">
 
-  function refreshHeaderOptions() {
-    const headerSet = new Set();
-    uploadedFiles.forEach(f => f.headers.forEach(h => headerSet.add(h)));
-    rawHeaders = Array.from(headerSet);
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-    const selects = [
-      { id: "mapDate", match: ["date", "created", "value date", "txn date"] },
-      { id: "mapDesc", match: ["description", "details", "narrative", "reference", "memo", "name"] },
-      { id: "mapAmount", match: ["amount", "gross", "total"] },
-      { id: "mapFee", match: ["fee", "fees", "charge"] },
-      { id: "mapNet", match: ["net", "settlement"] },
-      { id: "mapCurrency", match: ["currency", "curr", "ccy"] }
-    ];
+  <!-- ==================== TOP NAVBAR ==================== -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Logo (Custom Inline SVG: 3 converging data lines turning into a crisp arrow) -->
+      <a href="#" class="flex items-center gap-3 group focus:outline-none">
+        <div class="w-10 h-10 rounded-xl bg-[#0F172A] flex items-center justify-center shadow-sm group-hover:shadow-md transition-shadow">
+          <svg viewBox="0 0 40 40" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ClearRow Logo">
+            <defs>
+              <linearGradient id="crGrad1" x1="4" y1="20" x2="36" y2="20" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0EA5E9" />
+                <stop offset="100%" stop-color="#00D4B2" />
+              </linearGradient>
+              <linearGradient id="crGrad2" x1="4" y1="10" x2="30" y2="20" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#38BDF8" />
+                <stop offset="100%" stop-color="#00D4B2" />
+              </linearGradient>
+            </defs>
+            <!-- Top converging data line -->
+            <path d="M5 10H14C18 10 20 17 24 18.5" stroke="url(#crGrad2)" stroke-width="2.8" stroke-linecap="round" />
+            <!-- Middle straight data line -->
+            <path d="M5 20H28" stroke="url(#crGrad1)" stroke-width="2.8" stroke-linecap="round" />
+            <!-- Bottom converging data line -->
+            <path d="M5 30H14C18 30 20 23 24 21.5" stroke="url(#crGrad1)" stroke-width="2.8" stroke-linecap="round" />
+            <!-- Crisp arrow head -->
+            <path d="M24 12.5L33 20L24 27.5" stroke="#00D4B2" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <div class="text-xl font-extrabold tracking-tight text-[#0F172A]">
+            Clear<span class="text-[#00D4B2]">Row</span>
+          </div>
+          <div class="text-[11px] font-medium text-[#64748B] hidden sm:block">Instant Data Prep &amp; File Cleaning</div>
+        </div>
+      </a>
 
-    selects.forEach(s => {
-      const el = document.getElementById(s.id);
-      el.innerHTML = `<option value="">— None —</option>` + rawHeaders.map(h => `<option value="${h}">${h}</option>`).join("");
-      const found = rawHeaders.find(h => s.match.some(m => h.toLowerCase().includes(m)));
-      if (found) el.value = found;
-    });
-  }
+      <!-- Right Badges & Reset -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-xs font-semibold">
+          <span class="w-2 h-2 rounded-full bg-[#00D4B2] animate-pulse"></span>
+          100% Local &amp; Private — Files Never Leave Your Device
+        </div>
+        <button id="btn-reset-all" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold text-[#64748B] hover:text-[#0F172A] hover:bg-slate-100 transition-colors cursor-pointer">
+          Reset
+        </button>
+      </div>
+    </div>
+  </header>
 
-  function parseNumber(val) {
-    if (val === null || val === undefined || String(val).trim() === "") return "";
-    let str = String(val).trim();
-    const isParenNeg = str.startsWith("(") && str.endsWith(")");
-    str = str.replace(/[$,()\s]/g, "");
-    const num = parseFloat(str);
-    if (isNaN(num)) return "";
-    return Number((isParenNeg ? -Math.abs(num) : num).toFixed(2));
-  }
+  <!-- ==================== HERO SECTION ==================== -->
+  <section class="bg-[#0F172A] text-white relative overflow-hidden">
+    <div class="absolute inset-0 opacity-10 pointer-events-none">
+      <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#00D4B2] blur-3xl"></div>
+      <div class="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-[#0EA5E9] blur-3xl"></div>
+    </div>
 
-  function processData() {
-    const mapDate = document.getElementById("mapDate").value;
-    const mapDesc = document.getElementById("mapDesc").value;
-    const mapAmount = document.getElementById("mapAmount").value;
-    const mapFee = document.getElementById("mapFee").value;
-    const mapNet = document.getElementById("mapNet").value;
-    const mapCurrency = document.getElementById("mapCurrency").value;
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 relative">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div class="max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[#00D4B2] text-xs font-semibold mb-3">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            100% Local &amp; Private — Files Never Leave Your Device
+          </div>
+          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight leading-tight">
+            Clean, merge, and standardize <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#00D4B2] to-[#0EA5E9]">messy spreadsheets</span> in seconds.
+          </h1>
+          <p class="mt-2.5 text-sm sm:text-base text-slate-300 leading-relaxed">
+            Built for anyone who works with CSV or Excel files—from personal budgets and freelance invoices to store orders and large datasets.
+          </p>
+        </div>
 
-    cleanedRows = [];
-    uploadedFiles.forEach(file => {
-      file.rows.forEach(r => {
-        const amt = mapAmount ? parseNumber(r[mapAmount]) : "";
-        const fee = mapFee ? parseNumber(r[mapFee]) : "";
-        let net = mapNet ? parseNumber(r[mapNet]) : "";
-        if (net === "" && amt !== "" && fee !== "") {
-          net = Number((amt + (fee > 0 ? -fee : fee)).toFixed(2));
+        <!-- Universal Audience Pills -->
+        <div class="flex flex-wrap gap-2 lg:max-w-sm lg:justify-end">
+          <span class="px-3 py-1.5 rounded-lg bg-white/10 border border-white/10 text-xs font-medium text-slate-200">Individuals</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/10 border border-white/10 text-xs font-medium text-slate-200">Freelancers</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/10 border border-white/10 text-xs font-medium text-slate-200">Students</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/10 border border-white/10 text-xs font-medium text-slate-200">Creators</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/10 border border-white/10 text-xs font-medium text-slate-200">Small Teams</span>
+          <span class="px-3 py-1.5 rounded-lg bg-white/10 border border-white/10 text-xs font-medium text-slate-200">Enterprises</span>
+        </div>
+      </div>
+
+      <!-- 3-Step Progress Bar -->
+      <div class="mt-8 grid grid-cols-3 gap-3 sm:gap-4 max-w-3xl">
+        <div id="step-indicator-1" class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white/10 border border-[#00D4B2]/50">
+          <span class="w-7 h-7 rounded-lg bg-[#00D4B2] text-[#0F172A] font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-white truncate">Drop Your Files</div>
+            <div class="text-[10px] text-slate-300 truncate hidden sm:block">CSV, XLSX or sample data</div>
+          </div>
+        </div>
+        <div id="step-indicator-2" class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white/5 border border-white/10">
+          <span class="w-7 h-7 rounded-lg bg-white/15 text-white font-bold text-xs flex items-center justify-center shrink-0">2</span>
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-200 truncate">Detect &amp; Rules</div>
+            <div class="text-[10px] text-slate-400 truncate hidden sm:block">Auto-map &amp; customize</div>
+          </div>
+        </div>
+        <div id="step-indicator-3" class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white/5 border border-white/10">
+          <span class="w-7 h-7 rounded-lg bg-white/15 text-white font-bold text-xs flex items-center justify-center shrink-0">3</span>
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-200 truncate">Diff &amp; Export</div>
+            <div class="text-[10px] text-slate-400 truncate hidden sm:block">Preview &amp; download</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- ==================== STEP 1: DROP YOUR FILES ==================== -->
+    <section id="step-1" class="bg-white rounded-2xl border border-slate-200/90 shadow-soft overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-50/60">
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-xl bg-[#0F172A] text-[#00D4B2] font-extrabold text-sm flex items-center justify-center">1</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-[#0F172A]">Drop Your Files</h2>
+            <p class="text-xs text-[#64748B]">Drag &amp; drop one or multiple CSV/XLSX files. Chunked parsing handles 150,000+ rows smoothly without freezing.</p>
+          </div>
+        </div>
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full self-start sm:self-auto">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          Original files never modified
+        </span>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Drag & Drop Zone -->
+          <div class="lg:col-span-7">
+            <div id="dropzone" class="relative border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center transition-all duration-200 hover:border-[#0EA5E9] hover:bg-slate-50/80 cursor-pointer flex flex-col items-center justify-center min-h-[220px]">
+              <input id="file-input" type="file" multiple accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#00D4B2]/15 to-[#0EA5E9]/15 border border-[#00D4B2]/30 flex items-center justify-center mb-4">
+                <svg class="w-7 h-7 text-[#0EA5E9]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+              </div>
+              <p class="text-sm sm:text-base font-bold text-[#0F172A]">Drag &amp; drop one or multiple CSV / Excel files</p>
+              <p class="text-xs text-[#64748B] mt-1">or <span class="text-[#0EA5E9] font-semibold underline decoration-[#0EA5E9]/40">click to browse</span> from your device (.csv, .xlsx, .xls)</p>
+              <p class="text-[11px] text-slate-400 mt-3">100% local in your browser · Merge multiple files automatically · Safe backup kept</p>
+            </div>
+          </div>
+
+          <!-- Quick Universal Sample Datasets -->
+          <div class="lg:col-span-5 flex flex-col justify-between bg-slate-50 rounded-2xl p-5 border border-slate-200/80">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-bold text-[#0F172A] flex items-center gap-2">
+                  <svg class="w-4 h-4 text-[#00D4B2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                  </svg>
+                  Try a Quick Sample Dataset
+                </h3>
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">1-Click Demo</span>
+              </div>
+              <p class="text-xs text-[#64748B] mb-3">See ClearRow clean mixed dates, extra spaces, blank cells, decimals, and duplicates:</p>
+
+              <div class="space-y-2">
+                <button type="button" data-sample="personal-budget" class="sample-btn w-full text-left p-3 rounded-xl bg-white border border-slate-200 hover:border-[#00D4B2] hover:shadow-sm transition-all flex items-center justify-between gap-3 cursor-pointer">
+                  <div>
+                    <div class="text-xs font-bold text-[#0F172A]">Personal Budget &amp; Expenses</div>
+                    <div class="text-[11px] text-[#64748B]">Mixed dates, coffee/rent entries, negative refunds, blanks</div>
+                  </div>
+                  <span class="text-[11px] font-bold text-[#0EA5E9] shrink-0">Load →</span>
+                </button>
+                <button type="button" data-sample="store-orders" class="sample-btn w-full text-left p-3 rounded-xl bg-white border border-slate-200 hover:border-[#00D4B2] hover:shadow-sm transition-all flex items-center justify-between gap-3 cursor-pointer">
+                  <div>
+                    <div class="text-xs font-bold text-[#0F172A]">Online Store Orders</div>
+                    <div class="text-[11px] text-[#64748B]">Order IDs, messy prices, duplicate rows, shipping notes</div>
+                  </div>
+                  <span class="text-[11px] font-bold text-[#0EA5E9] shrink-0">Load →</span>
+                </button>
+                <button type="button" data-sample="contact-leads" class="sample-btn w-full text-left p-3 rounded-xl bg-white border border-slate-200 hover:border-[#00D4B2] hover:shadow-sm transition-all flex items-center justify-between gap-3 cursor-pointer">
+                  <div>
+                    <div class="text-xs font-bold text-[#0F172A]">Contact &amp; Lead List</div>
+                    <div class="text-[11px] text-[#64748B]">Extra spaces, mixed statuses, duplicates, blank notes</div>
+                  </div>
+                  <span class="text-[11px] font-bold text-[#0EA5E9] shrink-0">Load →</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chunked Processing Progress Bar -->
+        <div id="progress-wrapper" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="flex items-center justify-between text-xs font-semibold text-[#0F172A] mb-2">
+            <span id="progress-label">Processing file in chunks...</span>
+            <span id="progress-pct" class="text-[#0EA5E9] tabular-nums">0%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-[#0EA5E9] to-[#00D4B2] rounded-full transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Loaded Files Summary -->
+        <div id="file-summary-wrapper" class="hidden">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#64748B]">Loaded Files (Merged Non-Destructively)</h3>
+            <span id="total-source-rows" class="text-xs font-bold text-[#0F172A] bg-slate-100 px-2.5 py-1 rounded-full">0 rows total</span>
+          </div>
+          <div id="file-summary-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: SMART COLUMN AUTO-DETECTION & CLEANING RULES ==================== -->
+    <section id="step-2" class="bg-white rounded-2xl border border-slate-200/90 shadow-soft overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50/60">
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-xl bg-[#0F172A] text-[#00D4B2] font-extrabold text-sm flex items-center justify-center">2</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-[#0F172A]">Smart Column Auto-Detection &amp; Cleaning Rules</h2>
+            <p class="text-xs text-[#64748B]">Columns are auto-detected for you. Override any dropdown or toggle rules below.</p>
+          </div>
+        </div>
+        <button id="btn-run-clean" type="button" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#00D4B2] to-[#0EA5E9] text-[#0F172A] font-bold text-xs sm:text-sm shadow-sm hover:shadow-md hover:brightness-105 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 self-start sm:self-auto" disabled>
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          Apply Rules &amp; Clean
+        </button>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <!-- Smart Column Auto-Detection Dropdowns (5 Columns) -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-[#0F172A]">Column Auto-Detection</h3>
+            <span class="text-[11px] font-medium text-[#64748B]">Optional overrides</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <label for="map-date" class="block text-[11px] font-bold uppercase tracking-wider text-[#64748B] mb-1.5">Date</label>
+              <select id="map-date" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-[#0F172A] focus:outline-none focus:border-[#00D4B2] focus:ring-2 focus:ring-[#00D4B2]/20">
+                <option value="">None</option>
+              </select>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <label for="map-amount" class="block text-[11px] font-bold uppercase tracking-wider text-[#64748B] mb-1.5">Amount / Value</label>
+              <select id="map-amount" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-[#0F172A] focus:outline-none focus:border-[#00D4B2] focus:ring-2 focus:ring-[#00D4B2]/20">
+                <option value="">None</option>
+              </select>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <label for="map-category" class="block text-[11px] font-bold uppercase tracking-wider text-[#64748B] mb-1.5">Category / Status</label>
+              <select id="map-category" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-[#0F172A] focus:outline-none focus:border-[#00D4B2] focus:ring-2 focus:ring-[#00D4B2]/20">
+                <option value="">None</option>
+              </select>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <label for="map-id" class="block text-[11px] font-bold uppercase tracking-wider text-[#64748B] mb-1.5">ID / Reference</label>
+              <select id="map-id" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-[#0F172A] focus:outline-none focus:border-[#00D4B2] focus:ring-2 focus:ring-[#00D4B2]/20">
+                <option value="">None</option>
+              </select>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+              <label for="map-notes" class="block text-[11px] font-bold uppercase tracking-wider text-[#64748B] mb-1.5">Notes</label>
+              <select id="map-notes" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-[#0F172A] focus:outline-none focus:border-[#00D4B2] focus:ring-2 focus:ring-[#00D4B2]/20">
+                <option value="">None</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6 Cleaning Rule Toggles -->
+        <div>
+          <h3 class="text-sm font-bold text-[#0F172A] mb-3">Cleaning Rules</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-[#00D4B2] bg-white cursor-pointer transition-colors">
+              <input id="rule-blanks" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded accent-[#00D4B2]" />
+              <div>
+                <div class="text-xs font-bold text-[#0F172A]">Preserve blank cells as empty</div>
+                <div class="text-[11px] text-[#64748B]">Never turn missing cells into <code class="bg-slate-100 px-1 rounded">0</code> or <code class="bg-slate-100 px-1 rounded">N/A</code></div>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-[#00D4B2] bg-white cursor-pointer transition-colors">
+              <input id="rule-dates" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded accent-[#00D4B2]" />
+              <div>
+                <div class="text-xs font-bold text-[#0F172A]">Standardize dates</div>
+                <div class="text-[11px] text-[#64748B]">Format to <code class="bg-slate-100 px-1 rounded">dd/mm/yyyy hh:mm:ss</code></div>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-[#00D4B2] bg-white cursor-pointer transition-colors">
+              <input id="rule-round" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded accent-[#00D4B2]" />
+              <div>
+                <div class="text-xs font-bold text-[#0F172A]">Round numeric / currency to 2 decimals</div>
+                <div class="text-[11px] text-[#64748B]">Format mapped Amount/Value to <code class="bg-slate-100 px-1 rounded">0.00</code></div>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-[#00D4B2] bg-white cursor-pointer transition-colors">
+              <input id="rule-trim" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded accent-[#00D4B2]" />
+              <div>
+                <div class="text-xs font-bold text-[#0F172A]">Trim extra spaces</div>
+                <div class="text-[11px] text-[#64748B]">Remove leading/trailing &amp; double spaces</div>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-[#00D4B2] bg-white cursor-pointer transition-colors">
+              <input id="rule-dedupe" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded accent-[#00D4B2]" />
+              <div>
+                <div class="text-xs font-bold text-[#0F172A]">Remove exact duplicate rows</div>
+                <div class="text-[11px] text-[#64748B]">Deduplicate identical rows &amp; count them</div>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:border-[#00D4B2] bg-white cursor-pointer transition-colors">
+              <input id="rule-negatives" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded accent-[#00D4B2]" />
+              <div>
+                <div class="text-xs font-bold text-[#0F172A]">Preserve negative values</div>
+                <div class="text-[11px] text-[#64748B]">Keep refunds, expenses, and credits negative</div>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: LIVE DIFF PREVIEW & EXPORT ==================== -->
+    <section id="step-3" class="bg-white rounded-2xl border border-slate-200/90 shadow-soft overflow-hidden hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-slate-50/60">
+        <div class="flex items-center gap-3">
+          <span class="w-8 h-8 rounded-xl bg-[#0F172A] text-[#00D4B2] font-extrabold text-sm flex items-center justify-center">3</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-[#0F172A]">Live Diff Preview &amp; Export</h2>
+            <p class="text-xs text-[#64748B]">Compare before &amp; after values, check summary stats, and download your clean copy.</p>
+          </div>
+        </div>
+
+        <!-- Export Buttons -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="btn-export-xlsx" type="button" class="px-4 py-2.5 rounded-xl bg-[#0F172A] text-white font-bold text-xs sm:text-sm hover:bg-[#1E293B] shadow-sm transition-all cursor-pointer flex items-center gap-2">
+            <svg class="w-4 h-4 text-[#00D4B2]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Download Reconciled_ClearRow.xlsx
+          </button>
+          <button id="btn-export-csv" type="button" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-[#0F172A] font-bold text-xs sm:text-sm hover:border-[#0EA5E9] hover:text-[#0EA5E9] transition-all cursor-pointer flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Download Formatted_ClearRow.csv
+          </button>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <!-- Summary Stats Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">Total Rows</div>
+            <div id="kpi-total" class="text-xl sm:text-2xl font-extrabold text-[#0F172A] mt-1 tabular-nums">0</div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">Cleaned Rows</div>
+            <div id="kpi-cleaned" class="text-xl sm:text-2xl font-extrabold text-[#00B396] mt-1 tabular-nums">0</div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">Duplicates Removed</div>
+            <div id="kpi-dupes" class="text-xl sm:text-2xl font-extrabold text-amber-600 mt-1 tabular-nums">0</div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">Date / Number Fixes</div>
+            <div id="kpi-fixes" class="text-xl sm:text-2xl font-extrabold text-[#0EA5E9] mt-1 tabular-nums">0</div>
+          </div>
+        </div>
+
+        <!-- View Toggle & Legend -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 self-start">
+            <button id="view-diff" type="button" class="view-toggle px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-[#0F172A] shadow-sm cursor-pointer">Before / After Diff</button>
+            <button id="view-clean" type="button" class="view-toggle px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#64748B] hover:text-[#0F172A] cursor-pointer">Clean Data</button>
+            <button id="view-original" type="button" class="view-toggle px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#64748B] hover:text-[#0F172A] cursor-pointer">Original Backup</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] text-[#64748B]">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-100 border border-emerald-300"></span> Updated cell</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-100 border border-slate-300"></span> Blank preserved</span>
+            <span class="font-medium text-[#0F172A]">Previewing up to 50 rows</span>
+          </div>
+        </div>
+
+        <!-- Diff Table -->
+        <div id="preview-container"></div>
+
+        <!-- Multi-Tab Workbook Info -->
+        <div class="rounded-xl bg-[#0F172A] text-slate-200 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
+          <div class="flex items-center gap-2.5">
+            <svg class="w-5 h-5 text-[#00D4B2] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span><strong class="text-white">Reconciled_ClearRow.xlsx</strong> includes three tabs: <code class="text-[#00D4B2]">Clean_Data</code>, <code class="text-[#00D4B2]">Summary</code>, and <code class="text-[#00D4B2]">Original_Backup</code>.</span>
+          </div>
+          <span class="text-[#00D4B2] font-semibold shrink-0">Non-destructive · Original data preserved</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-slate-200 bg-white mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#64748B]">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-[#0F172A]">Clear<span class="text-[#00D4B2]">Row</span></span>
+        <span>·</span>
+        <span>Instant Data Prep &amp; File Cleaning for Everyone</span>
+      </div>
+      <div>100% Local &amp; Private · Files Never Leave Your Device</div>
+    </div>
+  </footer>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // -------------------- State --------------------
+      const state = {
+        files: [],        // { name, rowCount, columns, sourceType }
+        columns: [],      // Unified column headers
+        rawRows: [],      // Unmodified original rows (Original_Backup)
+        cleanedRows: [],  // Cleaned output rows (Clean_Data)
+        diffMeta: [],     // { rawIndex, changedCols: Set }
+        stats: {
+          totalRows: 0,
+          cleanedRows: 0,
+          dupesRemoved: 0,
+          fixes: 0,
+        },
+        viewMode: 'diff',
+      };
+
+      // -------------------- DOM Elements --------------------
+      const el = {
+        dropzone: document.getElementById('dropzone'),
+        fileInput: document.getElementById('file-input'),
+        progressWrapper: document.getElementById('progress-wrapper'),
+        progressLabel: document.getElementById('progress-label'),
+        progressPct: document.getElementById('progress-pct'),
+        progressBar: document.getElementById('progress-bar'),
+        fileSummaryWrapper: document.getElementById('file-summary-wrapper'),
+        fileSummaryList: document.getElementById('file-summary-list'),
+        totalSourceRows: document.getElementById('total-source-rows'),
+        mapDate: document.getElementById('map-date'),
+        mapAmount: document.getElementById('map-amount'),
+        mapCategory: document.getElementById('map-category'),
+        mapId: document.getElementById('map-id'),
+        mapNotes: document.getElementById('map-notes'),
+        ruleBlanks: document.getElementById('rule-blanks'),
+        ruleDates: document.getElementById('rule-dates'),
+        ruleRound: document.getElementById('rule-round'),
+        ruleTrim: document.getElementById('rule-trim'),
+        ruleDedupe: document.getElementById('rule-dedupe'),
+        ruleNegatives: document.getElementById('rule-negatives'),
+        btnRunClean: document.getElementById('btn-run-clean'),
+        btnResetAll: document.getElementById('btn-reset-all'),
+        step3: document.getElementById('step-3'),
+        kpiTotal: document.getElementById('kpi-total'),
+        kpiCleaned: document.getElementById('kpi-cleaned'),
+        kpiDupes: document.getElementById('kpi-dupes'),
+        kpiFixes: document.getElementById('kpi-fixes'),
+        previewContainer: document.getElementById('preview-container'),
+        btnExportXlsx: document.getElementById('btn-export-xlsx'),
+        btnExportCsv: document.getElementById('btn-export-csv'),
+        toastContainer: document.getElementById('toast-container'),
+        stepIndicators: [
+          document.getElementById('step-indicator-1'),
+          document.getElementById('step-indicator-2'),
+          document.getElementById('step-indicator-3'),
+        ],
+      };
+
+      // -------------------- Toast Notifications --------------------
+      function showToast(message, type = 'info') {
+        const styles = {
+          success: 'bg-[#0F172A] text-white border-[#00D4B2]',
+          error: 'bg-red-600 text-white border-red-400',
+          info: 'bg-white text-[#0F172A] border-slate-200',
+        };
+        const iconColor = type === 'success' ? 'text-[#00D4B2]' : type === 'error' ? 'text-white' : 'text-[#0EA5E9]';
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-lg text-xs font-semibold transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+        toast.innerHTML = `
+          <svg class="w-4 h-4 shrink-0 ${iconColor}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            ${type === 'error'
+              ? '<path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />'
+              : '<path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />'}
+          </svg>
+          <span>${escapeHtml(message)}</span>
+        `;
+        el.toastContainer.appendChild(toast);
+        requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3500);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function updateStepIndicators(activeStep) {
+        el.stepIndicators.forEach((node, idx) => {
+          const stepNum = idx + 1;
+          const badge = node.querySelector('span');
+          const title = node.querySelector('div > div:first-child');
+          if (stepNum <= activeStep) {
+            node.className = 'flex items-center gap-2.5 p-2.5 rounded-xl bg-white/10 border border-[#00D4B2]/60';
+            badge.className = 'w-7 h-7 rounded-lg bg-[#00D4B2] text-[#0F172A] font-extrabold text-xs flex items-center justify-center shrink-0';
+            title.className = 'text-xs font-bold text-white truncate';
+          } else {
+            node.className = 'flex items-center gap-2.5 p-2.5 rounded-xl bg-white/5 border border-white/10';
+            badge.className = 'w-7 h-7 rounded-lg bg-white/15 text-white font-bold text-xs flex items-center justify-center shrink-0';
+            title.className = 'text-xs font-bold text-slate-200 truncate';
+          }
+        });
+      }
+
+      // -------------------- Universal Sample Datasets --------------------
+      const SAMPLE_DATASETS = {
+        'personal-budget': {
+          name: 'Personal_Budget_Expenses.csv',
+          columns: ['Entry_ID', 'Date', 'Category', 'Amount', 'Notes'],
+          rows: [
+            { Entry_ID: 'EXP-101', Date: '2026-10-01 08:15:00', Category: '  groceries  ', Amount: '-84.567', Notes: '  Weekly supermarket run ' },
+            { Entry_ID: 'EXP-102', Date: '02/10/2026 12:30', Category: 'Coffee & Dining', Amount: '-6.5', Notes: '' },
+            { Entry_ID: 'EXP-103', Date: '03-10-2026', Category: 'FREELANCE INCOME', Amount: '1250', Notes: 'Logo design milestone' },
+            { Entry_ID: 'EXP-101', Date: '2026-10-01 08:15:00', Category: '  groceries  ', Amount: '-84.567', Notes: '  Weekly supermarket run ' },
+            { Entry_ID: 'EXP-104', Date: '2026/10/05 19:00:00', Category: 'Utilities  ', Amount: '-112.999', Notes: 'Internet & phone' },
+            { Entry_ID: 'EXP-105', Date: '10 Oct 2026', Category: 'Refund', Amount: '24.994', Notes: '' },
+            { Entry_ID: 'EXP-106', Date: '2026-10-14 09:45:10', Category: 'Transport', Amount: '', Notes: 'Pending transit charge' },
+          ],
+        },
+        'store-orders': {
+          name: 'Online_Store_Orders.csv',
+          columns: ['Order_ID', 'Order_Date', 'Status', 'Order_Total', 'Notes'],
+          rows: [
+            { Order_ID: 'ORD-5001', Order_Date: '2026-11-02 14:20:00', Status: '  shipped ', Order_Total: '79.994', Notes: 'Leave at front door' },
+            { Order_ID: 'ORD-5002', Order_Date: '03/11/2026 09:10', Status: 'PROCESSING', Order_Total: '149.5', Notes: '' },
+            { Order_ID: 'ORD-5003', Order_Date: '04-11-2026', Status: 'refunded', Order_Total: '-29.995', Notes: '  Size exchange refund ' },
+            { Order_ID: 'ORD-5001', Order_Date: '2026-11-02 14:20:00', Status: '  shipped ', Order_Total: '79.994', Notes: 'Leave at front door' },
+            { Order_ID: 'ORD-5004', Order_Date: '2026/11/06 16:45:30', Status: 'delivered  ', Order_Total: '215', Notes: '' },
+            { Order_ID: 'ORD-5005', Order_Date: '08 Nov 2026 11:00', Status: 'Pending', Order_Total: '', Notes: 'Awaiting payment confirmation' },
+            { Order_ID: 'ORD-5006', Order_Date: '2026-11-12 18:05:12', Status: 'Shipped', Order_Total: '54.123', Notes: 'Gift wrap requested' },
+          ],
+        },
+        'contact-leads': {
+          name: 'Contact_Lead_List.csv',
+          columns: ['Lead_ID', 'Added_Date', 'Full_Name', 'Lead_Status', 'Estimated_Value', 'Notes'],
+          rows: [
+            { Lead_ID: 'LD-201', Added_Date: '2026-09-10 10:00:00', Full_Name: '  Alex Tan  ', Lead_Status: '  new lead ', Estimated_Value: '500', Notes: 'Met at workshop' },
+            { Lead_ID: 'LD-202', Added_Date: '12/09/2026 15:30', Full_Name: 'Maya Patel', Lead_Status: 'CONTACTED', Estimated_Value: '1250.456', Notes: '' },
+            { Lead_ID: 'LD-201', Added_Date: '2026-09-10 10:00:00', Full_Name: '  Alex Tan  ', Lead_Status: '  new lead ', Estimated_Value: '500', Notes: 'Met at workshop' },
+            { Lead_ID: 'LD-203', Added_Date: '15-09-2026', Full_Name: '  Liam Wong', Lead_Status: 'qualified  ', Estimated_Value: '3000.1', Notes: 'Requested proposal' },
+            { Lead_ID: 'LD-204', Added_Date: '2026/09/20 11:15:00', Full_Name: 'Sophia Lim  ', Lead_Status: 'follow up', Estimated_Value: '', Notes: '' },
+            { Lead_ID: 'LD-205', Added_Date: '25 Sep 2026', Full_Name: 'Daniel Cruz', Lead_Status: 'Closed Won', Estimated_Value: '850.999', Notes: '  Referral from Maya ' },
+          ],
+        },
+      };
+
+      // -------------------- Progress Helpers --------------------
+      function setProgress(pct, label) {
+        el.progressWrapper.classList.remove('hidden');
+        el.progressBar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+        el.progressPct.textContent = `${Math.round(pct)}%`;
+        if (label) el.progressLabel.textContent = label;
+      }
+
+      function hideProgress() {
+        setTimeout(() => el.progressWrapper.classList.add('hidden'), 450);
+      }
+
+      // -------------------- File Parsing (Chunked PapaParse + SheetJS) --------------------
+      async function handleFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+
+        setProgress(5, `Preparing ${files.length} file(s)...`);
+        let addedRows = 0;
+
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const ext = file.name.split('.').pop().toLowerCase();
+          try {
+            let parsedRows = [];
+            let cols = [];
+
+            if (ext === 'csv') {
+              const res = await parseCsvChunked(file, i, files.length);
+              parsedRows = res.rows;
+              cols = res.columns;
+            } else if (ext === 'xlsx' || ext === 'xls') {
+              setProgress(((i + 0.4) / files.length) * 100, `Reading Excel workbook: ${file.name}...`);
+              const res = await parseExcelFile(file);
+              parsedRows = res.rows;
+              cols = res.columns;
+            } else {
+              showToast(`Skipped unsupported file: ${file.name}`, 'error');
+              continue;
+            }
+
+            if (!parsedRows.length) {
+              showToast(`No data rows found in ${file.name}`, 'error');
+              continue;
+            }
+
+            cols.forEach(c => {
+              if (c && !state.columns.includes(c)) state.columns.push(c);
+            });
+            state.rawRows.push(...parsedRows);
+            state.files.push({
+              name: file.name,
+              rowCount: parsedRows.length,
+              columns: cols.length,
+              sourceType: ext.toUpperCase(),
+            });
+            addedRows += parsedRows.length;
+          } catch (err) {
+            console.error(err);
+            showToast(`Could not parse ${file.name}: ${err.message}`, 'error');
+          }
         }
 
-        cleanedRows.push({
-          SourceFile: file.name,
-          Date: mapDate ? String(r[mapDate] || "").trim() : "",
-          Description: mapDesc ? String(r[mapDesc] || "").trim() : "",
-          Amount: amt,
-          Fee: fee,
-          Net: net,
-          Currency: mapCurrency ? String(r[mapCurrency] || "").trim() : ""
+        setProgress(100, `Loaded ${addedRows.toLocaleString()} rows.`);
+        hideProgress();
+
+        if (state.rawRows.length) {
+          afterDataLoaded();
+          showToast(`Loaded ${addedRows.toLocaleString()} rows locally. Originals untouched.`, 'success');
+        }
+      }
+
+      function parseCsvChunked(file, fileIndex, totalFiles) {
+        return new Promise((resolve, reject) => {
+          const rows = [];
+          let columns = [];
+          const fileSize = file.size || 1;
+
+          Papa.parse(file, {
+            header: true,
+            skipEmptyLines: true,
+            chunkSize: 1024 * 1024 * 2, // 2MB chunks keep 150k+ rows smooth
+            chunk: function (results) {
+              if (results.meta && results.meta.fields && columns.length === 0) {
+                columns = results.meta.fields;
+              }
+              if (results.data && results.data.length) {
+                for (let i = 0; i < results.data.length; i++) {
+                  rows.push(results.data[i]);
+                }
+              }
+              const cursor = results.meta && results.meta.cursor ? results.meta.cursor : 0;
+              const pct = ((fileIndex + Math.min(cursor / fileSize, 0.99)) / totalFiles) * 100;
+              setProgress(pct, `Parsing ${file.name} (${rows.length.toLocaleString()} rows)...`);
+            },
+            complete: () => resolve({ rows, columns }),
+            error: (err) => reject(err),
+          });
+        });
+      }
+
+      function parseExcelFile(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            try {
+              const data = new Uint8Array(e.target.result);
+              const wb = XLSX.read(data, { type: 'array', cellDates: false });
+              const sheet = wb.Sheets[wb.SheetNames[0]];
+              const rows = XLSX.utils.sheet_to_json(sheet, { defval: '', raw: false });
+              const columns = rows.length ? Object.keys(rows[0]) : [];
+              resolve({ rows, columns });
+            } catch (err) {
+              reject(err);
+            }
+          };
+          reader.onerror = () => reject(new Error('Failed to read Excel file'));
+          reader.readAsArrayBuffer(file);
+        });
+      }
+
+      function loadSampleDataset(key) {
+        const sample = SAMPLE_DATASETS[key];
+        if (!sample) return;
+        state.files = [{
+          name: sample.name,
+          rowCount: sample.rows.length,
+          columns: sample.columns.length,
+          sourceType: 'SAMPLE',
+        }];
+        state.columns = [...sample.columns];
+        state.rawRows = sample.rows.map(r => ({ ...r }));
+        afterDataLoaded();
+        showToast(`Loaded sample: ${sample.name}`, 'success');
+      }
+
+      function afterDataLoaded() {
+        renderFileSummary();
+        populateColumnMappings();
+        el.btnRunClean.disabled = false;
+        updateStepIndicators(2);
+        runCleaningPipeline();
+      }
+
+      function renderFileSummary() {
+        el.fileSummaryWrapper.classList.remove('hidden');
+        el.totalSourceRows.textContent = `${state.rawRows.length.toLocaleString()} rows total`;
+        el.fileSummaryList.innerHTML = state.files.map(f => `
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-[#0F172A] truncate" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div>
+              <div class="text-[11px] text-[#64748B] mt-0.5">${f.rowCount.toLocaleString()} rows · ${f.columns} columns</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#0F172A] text-[#00D4B2] shrink-0">${escapeHtml(f.sourceType)}</span>
+          </div>
+        `).join('');
+      }
+
+      // -------------------- Smart Column Auto-Detection --------------------
+      function populateColumnMappings() {
+        const selects = [el.mapDate, el.mapAmount, el.mapCategory, el.mapId, el.mapNotes];
+        selects.forEach(sel => {
+          sel.innerHTML = '<option value="">None (skip)</option>' +
+            state.columns.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        });
+
+        const findCol = (regex) => state.columns.find(c => regex.test(c)) || '';
+        el.mapDate.value = findCol(/date|time|timestamp|created|updated|added/i);
+        el.mapAmount.value = findCol(/amount|value|total|price|cost|fee|qty|estimate/i);
+        el.mapCategory.value = findCol(/category|status|state|type|tag/i);
+        el.mapId.value = findCol(/id|ref|sku|code|order|entry|lead/i);
+        el.mapNotes.value = findCol(/note|comment|desc|memo|detail/i);
+      }
+
+      // -------------------- Formatting Helpers --------------------
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function standardizeDate(raw) {
+        const s = String(raw ?? '').trim();
+        if (!s) return { value: '', changed: false };
+
+        let d = null;
+        const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+        if (dmy) {
+          const day = parseInt(dmy[1], 10);
+          const month = parseInt(dmy[2], 10);
+          const yr = parseInt(dmy[3], 10);
+          const hr = parseInt(dmy[4] || '0', 10);
+          const mn = parseInt(dmy[5] || '0', 10);
+          const sc = parseInt(dmy[6] || '0', 10);
+          if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+            d = new Date(yr, month - 1, day, hr, mn, sc);
+          }
+        }
+
+        if (!d || isNaN(d.getTime())) {
+          const parsed = new Date(s.replace(/\//g, '-'));
+          if (!isNaN(parsed.getTime())) d = parsed;
+        }
+
+        if (!d || isNaN(d.getTime())) return { value: s, changed: false };
+
+        const formatted = `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+        return { value: formatted, changed: formatted !== s };
+      }
+
+      function toTitleCase(str) {
+        return str.toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase());
+      }
+
+      // -------------------- Non-Destructive Cleaning Pipeline --------------------
+      function runCleaningPipeline() {
+        if (!state.rawRows.length) return;
+
+        const opts = {
+          dateCol: el.mapDate.value,
+          amountCol: el.mapAmount.value,
+          categoryCol: el.mapCategory.value,
+          keepBlanks: el.ruleBlanks.checked,
+          stdDates: el.ruleDates.checked,
+          roundNum: el.ruleRound.checked,
+          trimSpaces: el.ruleTrim.checked,
+          dedupe: el.ruleDedupe.checked,
+          keepNegatives: el.ruleNegatives.checked,
+        };
+
+        const cleaned = [];
+        const diffMeta = [];
+        const seenRowKeys = new Set();
+        let dupesRemoved = 0;
+        let fixes = 0;
+
+        for (let i = 0; i < state.rawRows.length; i++) {
+          const rawRow = state.rawRows[i];
+          const newRow = {};
+          const changedCols = new Set();
+
+          for (let c = 0; c < state.columns.length; c++) {
+            const col = state.columns[c];
+            const original = rawRow[col] === undefined || rawRow[col] === null ? '' : String(rawRow[col]);
+            let val = original;
+
+            // Preserve blank cells strictly as empty
+            if (original.trim() === '' || original.trim().toLowerCase() === 'null') {
+              newRow[col] = opts.keepBlanks ? '' : val;
+              if (opts.keepBlanks && original !== '') changedCols.add(col);
+              continue;
+            }
+
+            // Trim extra spaces
+            if (opts.trimSpaces) {
+              val = val.trim().replace(/\s+/g, ' ');
+              if (col === opts.categoryCol) {
+                val = toTitleCase(val);
+              }
+            }
+
+            // Standardize dates
+            if (opts.stdDates && col === opts.dateCol) {
+              const res = standardizeDate(val);
+              if (res.changed) fixes++;
+              val = res.value;
+            }
+
+            // Round numeric / currency columns to 2 decimal places
+            if (opts.roundNum && col === opts.amountCol) {
+              const numericStr = val.replace(/[$,\s]/g, '');
+              const num = Number(numericStr);
+              if (!isNaN(num) && numericStr !== '') {
+                const finalNum = opts.keepNegatives ? num : Math.abs(num);
+                const formattedNum = finalNum.toFixed(2);
+                if (formattedNum !== val) fixes++;
+                val = formattedNum;
+              }
+            }
+
+            if (val !== original) changedCols.add(col);
+            newRow[col] = val;
+          }
+
+          // Remove exact duplicate rows if toggled on
+          if (opts.dedupe) {
+            const rowSignature = JSON.stringify(state.columns.map(col => newRow[col]));
+            if (seenRowKeys.has(rowSignature)) {
+              dupesRemoved++;
+              continue;
+            }
+            seenRowKeys.add(rowSignature);
+          }
+
+          cleaned.push(newRow);
+          diffMeta.push({ rawIndex: i, changedCols });
+        }
+
+        state.cleanedRows = cleaned;
+        state.diffMeta = diffMeta;
+        state.stats = {
+          totalRows: state.rawRows.length,
+          cleanedRows: cleaned.length,
+          dupesRemoved,
+          fixes,
+        };
+
+        renderStep3();
+      }
+
+      // -------------------- Render Step 3 --------------------
+      function renderStep3() {
+        el.step3.classList.remove('hidden');
+        updateStepIndicators(3);
+
+        el.kpiTotal.textContent = state.stats.totalRows.toLocaleString();
+        el.kpiCleaned.textContent = state.stats.cleanedRows.toLocaleString();
+        el.kpiDupes.textContent = state.stats.dupesRemoved.toLocaleString();
+        el.kpiFixes.textContent = state.stats.fixes.toLocaleString();
+
+        renderPreviewTable();
+      }
+
+      function renderPreviewTable() {
+        const cols = state.columns;
+
+        if (state.viewMode === 'diff') {
+          const limit = Math.min(50, state.cleanedRows.length);
+          let rowsHtml = '';
+
+          for (let i = 0; i < limit; i++) {
+            const meta = state.diffMeta[i];
+            const rawRow = state.rawRows[meta.rawIndex] || {};
+            const cleanRow = state.cleanedRows[i] || {};
+            const rowBg = i % 2 === 0 ? 'bg-white' : 'bg-slate-50/50';
+
+            const cells = cols.map(col => {
+              const rawVal = rawRow[col] === undefined || rawRow[col] === null ? '' : String(rawRow[col]);
+              const cleanVal = cleanRow[col] === undefined || cleanRow[col] === null ? '' : String(cleanRow[col]);
+              const changed = meta.changedCols.has(col);
+              const isBlank = cleanVal === '';
+
+              if (changed) {
+                return `<td class="px-3 py-2 border-b border-slate-100 whitespace-nowrap bg-emerald-50/80">
+                  <div class="text-[10px] text-slate-400 line-through">${rawVal === '' ? '(empty)' : escapeHtml(rawVal)}</div>
+                  <div class="text-xs font-semibold text-emerald-900">${isBlank ? '<span class="text-slate-400 italic">blank</span>' : escapeHtml(cleanVal)}</div>
+                </td>`;
+              }
+              return `<td class="px-3 py-2 border-b border-slate-100 whitespace-nowrap text-xs text-[#0F172A]">
+                ${isBlank ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-400 text-[10px] italic">blank</span>' : escapeHtml(cleanVal)}
+              </td>`;
+            }).join('');
+
+            rowsHtml += `<tr class="${rowBg}">
+              <td class="px-3 py-2 border-b border-slate-100 text-[11px] font-semibold text-[#64748B] whitespace-nowrap">${i + 1}</td>
+              ${cells}
+            </tr>`;
+          }
+
+          el.previewContainer.innerHTML = `
+            <div class="border border-slate-200 rounded-xl overflow-hidden">
+              <div class="table-scroll overflow-x-auto max-h-[420px]">
+                <table class="min-w-full text-left border-collapse">
+                  <thead class="sticky top-0 bg-[#0F172A] text-white z-10">
+                    <tr>
+                      <th class="px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider whitespace-nowrap">#</th>
+                      ${cols.map(c => `<th class="px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider whitespace-nowrap">${escapeHtml(c)}</th>`).join('')}
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml}</tbody>
+                </table>
+              </div>
+            </div>`;
+          return;
+        }
+
+        const isOriginal = state.viewMode === 'original';
+        const dataSet = isOriginal ? state.rawRows : state.cleanedRows;
+        const limit = Math.min(50, dataSet.length);
+        let rowsHtml = '';
+
+        for (let i = 0; i < limit; i++) {
+          const row = dataSet[i];
+          const rowBg = i % 2 === 0 ? 'bg-white' : 'bg-slate-50/50';
+          rowsHtml += `<tr class="${rowBg}">
+            <td class="px-3 py-2 border-b border-slate-100 text-[11px] font-semibold text-[#64748B] whitespace-nowrap">${i + 1}</td>
+            ${cols.map(col => {
+              const val = row[col] === undefined || row[col] === null ? '' : String(row[col]);
+              return `<td class="px-3 py-2 border-b border-slate-100 whitespace-nowrap text-xs text-[#0F172A]">
+                ${val === '' ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-400 text-[10px] italic">blank</span>' : escapeHtml(val)}
+              </td>`;
+            }).join('')}
+          </tr>`;
+        }
+
+        el.previewContainer.innerHTML = `
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="table-scroll overflow-x-auto max-h-[420px]">
+              <table class="min-w-full text-left border-collapse">
+                <thead class="sticky top-0 ${isOriginal ? 'bg-slate-700' : 'bg-[#0F172A]'} text-white z-10">
+                  <tr>
+                    <th class="px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider whitespace-nowrap">#</th>
+                    ${cols.map(c => `<th class="px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider whitespace-nowrap">${escapeHtml(c)}</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+          </div>`;
+      }
+
+      // -------------------- Multi-Tab Excel & CSV Export --------------------
+      function buildSummarySheetData() {
+        const categoryCol = el.mapCategory.value;
+        const amountCol = el.mapAmount.value;
+        const summaryRows = [
+          { Metric: 'Total Original Rows', Value: state.stats.totalRows },
+          { Metric: 'Cleaned Rows', Value: state.stats.cleanedRows },
+          { Metric: 'Duplicates Removed', Value: state.stats.dupesRemoved },
+          { Metric: 'Date / Number Fixes', Value: state.stats.fixes },
+          { Metric: 'Source Files', Value: state.files.map(f => f.name).join(', ') },
+          { Metric: 'Exported At', Value: new Date().toLocaleString() },
+        ];
+
+        if (categoryCol) {
+          summaryRows.push({ Metric: '', Value: '' });
+          summaryRows.push({ Metric: `--- Breakdown by ${categoryCol} ---`, Value: amountCol ? `Sum of ${amountCol}` : 'Row Count' });
+          const groups = {};
+          state.cleanedRows.forEach(row => {
+            const key = row[categoryCol] || '(blank)';
+            if (!groups[key]) groups[key] = { count: 0, sum: 0 };
+            groups[key].count++;
+            if (amountCol) {
+              const n = Number(String(row[amountCol] ?? '').replace(/[$,\s]/g, ''));
+              if (!isNaN(n)) groups[key].sum += n;
+            }
+          });
+          Object.keys(groups).forEach(k => {
+            summaryRows.push({
+              Metric: k,
+              Value: amountCol ? `${groups[k].sum.toFixed(2)} (${groups[k].count} rows)` : `${groups[k].count} rows`,
+            });
+          });
+        }
+        return summaryRows;
+      }
+
+      function exportExcel() {
+        if (!state.cleanedRows.length) return;
+        try {
+          const wb = XLSX.utils.book_new();
+          const wsClean = XLSX.utils.json_to_sheet(state.cleanedRows, { header: state.columns });
+          const wsSummary = XLSX.utils.json_to_sheet(buildSummarySheetData());
+          const wsBackup = XLSX.utils.json_to_sheet(state.rawRows, { header: state.columns });
+
+          XLSX.utils.book_append_sheet(wb, wsClean, 'Clean_Data');
+          XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary');
+          XLSX.utils.book_append_sheet(wb, wsBackup, 'Original_Backup');
+
+          XLSX.writeFile(wb, 'Reconciled_ClearRow.xlsx');
+          showToast('Downloaded Reconciled_ClearRow.xlsx', 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('Excel export failed: ' + err.message, 'error');
+        }
+      }
+
+      function exportCsv() {
+        if (!state.cleanedRows.length) return;
+        try {
+          const csv = Papa.unparse({ fields: state.columns, data: state.cleanedRows });
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'Formatted_ClearRow.csv';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Downloaded Formatted_ClearRow.csv', 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('CSV export failed: ' + err.message, 'error');
+        }
+      }
+
+      // -------------------- Reset --------------------
+      function resetWorkspace() {
+        state.files = [];
+        state.columns = [];
+        state.rawRows = [];
+        state.cleanedRows = [];
+        state.diffMeta = [];
+        el.fileInput.value = '';
+        el.fileSummaryWrapper.classList.add('hidden');
+        el.fileSummaryList.innerHTML = '';
+        el.step3.classList.add('hidden');
+        el.btnRunClean.disabled = true;
+        updateStepIndicators(1);
+        showToast('Workspace cleared. Ready for new files.', 'info');
+      }
+
+      // -------------------- Events --------------------
+      el.fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+      ['dragenter', 'dragover'].forEach(evtName => {
+        el.dropzone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          el.dropzone.classList.add('dropzone-active');
         });
       });
-    });
+      ['dragleave', 'drop'].forEach(evtName => {
+        el.dropzone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          el.dropzone.classList.remove('dropzone-active');
+        });
+      });
+      el.dropzone.addEventListener('drop', (e) => {
+        if (e.dataTransfer && e.dataTransfer.files) handleFiles(e.dataTransfer.files);
+      });
 
-    renderPreview();
-    document.getElementById("previewCard").classList.remove("hidden");
-    showToast(`Cleaned ${cleanedRows.length} rows across ${uploadedFiles.length} file(s).`);
-  }
+      document.querySelectorAll('.sample-btn').forEach(btn => {
+        btn.addEventListener('click', () => loadSampleDataset(btn.dataset.sample));
+      });
 
-  function renderPreview() {
-    const totalAmt = cleanedRows.reduce((s, r) => s + (typeof r.Amount === "number" ? r.Amount : 0), 0);
-    const totalFee = cleanedRows.reduce((s, r) => s + (typeof r.Fee === "number" ? r.Fee : 0), 0);
-    const totalNet = cleanedRows.reduce((s, r) => s + (typeof r.Net === "number" ? r.Net : 0), 0);
+      el.btnRunClean.addEventListener('click', () => {
+        runCleaningPipeline();
+        showToast('Cleaning complete! Review your diff below.', 'success');
+      });
 
-    document.getElementById("statsBar").innerHTML = `
-      <div class="stat"><div class="stat-label">Total Rows</div><div class="stat-val">${cleanedRows.length}</div></div>
-      <div class="stat"><div class="stat-label">Total Gross</div><div class="stat-val">${totalAmt.toFixed(2)}</div></div>
-      <div class="stat"><div class="stat-label">Total Fees</div><div class="stat-val">${totalFee.toFixed(2)}</div></div>
-      <div class="stat"><div class="stat-label">Total Net</div><div class="stat-val">${totalNet.toFixed(2)}</div></div>
-    `;
+      el.btnResetAll.addEventListener('click', resetWorkspace);
+      el.btnExportXlsx.addEventListener('click', exportExcel);
+      el.btnExportCsv.addEventListener('click', exportCsv);
 
-    const tbody = document.querySelector("#previewTable tbody");
-    tbody.innerHTML = cleanedRows.slice(0, 100).map(r => `
-      <tr>
-        <td>${r.SourceFile}</td>
-        <td>${r.Date}</td>
-        <td>${r.Description}</td>
-        <td class="num ${r.Amount < 0 ? 'neg' : r.Amount > 0 ? 'pos' : ''}">${r.Amount === "" ? "" : r.Amount.toFixed(2)}</td>
-        <td class="num">${r.Fee === "" ? "" : r.Fee.toFixed(2)}</td>
-        <td class="num ${r.Net < 0 ? 'neg' : r.Net > 0 ? 'pos' : ''}">${r.Net === "" ? "" : r.Net.toFixed(2)}</td>
-        <td>${r.Currency}</td>
-      </tr>
-    `).join("");
-  }
-
-  // Templates
-  function saveTemplate() {
-    requirePro(() => {
-      const name = prompt("Enter a name for this mapping template (e.g. DBS IDEAL):");
-      if (!name) return;
-      const templates = JSON.parse(localStorage.getItem("bankclean_templates") || "{}");
-      templates[name] = {
-        mapDate: document.getElementById("mapDate").value,
-        mapDesc: document.getElementById("mapDesc").value,
-        mapAmount: document.getElementById("mapAmount").value,
-        mapFee: document.getElementById("mapFee").value,
-        mapNet: document.getElementById("mapNet").value,
-        mapCurrency: document.getElementById("mapCurrency").value
-      };
-      localStorage.setItem("bankclean_templates", JSON.stringify(templates));
-      loadTemplateDropdown();
-      showToast(`Saved template "${name}"!`);
-    });
-  }
-
-  function loadTemplateDropdown() {
-    const sel = document.getElementById("templateSelect");
-    const templates = JSON.parse(localStorage.getItem("bankclean_templates") || "{}");
-    sel.innerHTML = `<option value="">Load Saved Template...</option>` +
-      Object.keys(templates).map(k => `<option value="${k}">${k}</option>`).join("");
-  }
-
-  document.getElementById("templateSelect").addEventListener("change", e => {
-    const name = e.target.value;
-    if (!name) return;
-    const templates = JSON.parse(localStorage.getItem("bankclean_templates") || "{}");
-    const t = templates[name];
-    if (!t) return;
-    Object.keys(t).forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.value = t[id];
-    });
-    showToast(`Applied template "${name}".`);
-  });
-
-  // Exports
-  function exportExcel() {
-    requirePro(() => {
-      const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.json_to_sheet(cleanedRows);
-      XLSX.utils.book_append_sheet(wb, ws, "Cleaned Transactions");
-      XLSX.writeFile(wb, "BankClean_SG_Export.xlsx");
-      showToast("Excel (.xlsx) downloaded!");
-    });
-  }
-
-  function exportXeroCSV() {
-    requirePro(() => {
-      const xeroRows = cleanedRows.map(r => ({
-        Date: r.Date,
-        Amount: r.Net !== "" ? r.Net : r.Amount,
-        Payee: "",
-        Description: r.Description,
-        Reference: r.SourceFile
-      }));
-      const csv = Papa.unparse(xeroRows);
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "BankClean_SG_Xero.csv";
-      a.click();
-      showToast("Xero CSV downloaded!");
-    });
-  }
-
-  initProStatus();
-  loadTemplateDropdown();
-</script>
+      document.querySelectorAll('.view-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.view-toggle').forEach(b => {
+            b.className = 'view-toggle px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#64748B] hover:text-[#0F172A] cursor-pointer';
+          });
+          btn.className = 'view-toggle px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-[#0F172A] shadow-sm cursor-pointer';
+          state.viewMode = btn.id.replace('view-', '');
+          renderPreviewTable();
+        });
+      });
+    })();
+  </script>
 </body>
 </html>
