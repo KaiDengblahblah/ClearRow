@@ -109,14 +109,22 @@
     .file-pill button { background: none; border: none; color: var(--muted); cursor: pointer; font-weight: bold; }
     .file-pill button:hover { color: var(--danger); }
 
-    /* Mapping Grid */
-    .mapping-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;
+    /* Dynamic Column List */
+    .col-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+    .col-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px;
     }
-    .field label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
-    .field select, .field input {
-      width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border);
-      font-size: 0.875rem; background: white; color: var(--text);
+    .col-item {
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #f8fafc;
+    }
+    .col-item.excluded { opacity: 0.5; background: #f1f5f9; }
+    .col-check { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; font-weight: 600; cursor: pointer; overflow: hidden; }
+    .col-check span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 155px; }
+    .col-type {
+      font-size: 0.72rem; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border);
+      background: white; color: var(--text); cursor: pointer;
     }
 
     /* Table */
@@ -196,7 +204,7 @@
 <main>
   <section class="hero">
     <h1>Clean & Merge Messy Spreadsheets in Seconds</h1>
-    <p>Built for individuals, teams, and enterprises. Upload any CSV export—sales reports, expenses, payouts, or logs—auto-strip junk top rows, standardize numbers, and export clean Excel or CSV files <strong>100% locally in your browser</strong>.</p>
+    <p>Built for individuals, teams, and enterprises. Upload any CSV export—sales reports, expenses, payouts, or logs—choose the exact columns to keep, clean numbers automatically, and export clean Excel or CSV files <strong>100% locally in your browser</strong>.</p>
   </section>
 
   <!-- Step 1: Upload -->
@@ -209,15 +217,15 @@
       <input type="file" id="fileInput" accept=".csv,.txt" multiple />
       <div class="dropzone-icon">📂</div>
       <p><strong>Click to upload</strong> or drag and drop one or more CSV files</p>
-      <p style="font-size:0.8rem; color:var(--muted); margin-top:4px;">Automatically skips junk header rows, cleans symbols, and parses negative values like (120.50)</p>
+      <p style="font-size:0.8rem; color:var(--muted); margin-top:4px;">Skips blank & junk top rows automatically; keeps your exact column names</p>
     </div>
     <div class="file-list" id="fileList"></div>
   </section>
 
-  <!-- Step 2: Column Mapping -->
+  <!-- Step 2: Choose Columns Dynamically -->
   <section class="card hidden" id="mappingCard">
     <div class="card-header">
-      <div class="card-title"><span class="step-num">2</span> Verify Auto-Detected Columns</div>
+      <div class="card-title"><span class="step-num">2</span> Choose Columns to Keep & Format</div>
       <div class="toolbar">
         <select id="templateSelect" class="btn btn-secondary btn-sm" style="padding:6px 10px;">
           <option value="">Load Saved Template...</option>
@@ -225,33 +233,18 @@
         <button class="btn btn-secondary btn-sm" onclick="saveTemplate()">💾 Save Template</button>
       </div>
     </div>
-    <div class="mapping-grid">
-      <div class="field">
-        <label>Date / Timestamp</label>
-        <select id="mapDate"></select>
-      </div>
-      <div class="field">
-        <label>Description / Label / Reference</label>
-        <select id="mapDesc"></select>
-      </div>
-      <div class="field">
-        <label>Amount / Value / Gross</label>
-        <select id="mapAmount"></select>
-      </div>
-      <div class="field">
-        <label>Fee / Deduction (optional)</label>
-        <select id="mapFee"></select>
-      </div>
-      <div class="field">
-        <label>Net / Final Total (optional)</label>
-        <select id="mapNet"></select>
-      </div>
-      <div class="field">
-        <label>Unit / Currency (optional)</label>
-        <select id="mapCurrency"></select>
-      </div>
+
+    <div class="col-actions">
+      <button class="btn btn-secondary btn-sm" onclick="toggleAllColumns(true)">Select All</button>
+      <button class="btn btn-secondary btn-sm" onclick="toggleAllColumns(false)">Clear All</button>
+      <label style="font-size:0.82rem; color:var(--muted); display:flex; align-items:center; gap:6px; margin-left:auto; cursor:pointer;">
+        <input type="checkbox" id="includeSourceFile" checked /> Include <strong>SourceFile</strong> column
+      </label>
     </div>
-    <div style="margin-top:16px; display:flex; justify-content:flex-end;">
+
+    <div class="col-grid" id="columnGrid"></div>
+
+    <div style="margin-top:18px; display:flex; justify-content:flex-end;">
       <button class="btn btn-primary" onclick="processData()">Clean & Preview Data →</button>
     </div>
   </section>
@@ -270,17 +263,7 @@
 
     <div class="table-wrap">
       <table id="previewTable">
-        <thead>
-          <tr>
-            <th>Source File</th>
-            <th>Date</th>
-            <th>Description</th>
-            <th class="num">Amount / Value</th>
-            <th class="num">Fee / Deduction</th>
-            <th class="num">Net Total</th>
-            <th>Unit / Currency</th>
-          </tr>
-        </thead>
+        <thead></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -296,7 +279,7 @@
     <div class="price-tag">SGD 20 <span>/ month</span></div>
     <ul class="perk-list">
       <li>Unlimited Excel (.xlsx) & Clean CSV exports</li>
-      <li>Save reusable column-mapping templates</li>
+      <li>Save reusable column-selection templates</li>
       <li>Multi-file merging & auto-header cleaning</li>
       <li>100% local processing — zero server uploads</li>
     </ul>
@@ -312,6 +295,8 @@
   const STRIPE_PAYMENT_LINK = "https://buy.stripe.com/8x28wP8oleicd3efr22ZO01";
   let uploadedFiles = [];
   let rawHeaders = [];
+  let columnConfig = {}; // { headerName: { keep: true, type: 'text' | 'number' } }
+  let activeOutputHeaders = [];
   let cleanedRows = [];
 
   // Check Pro status on load (including Stripe redirect ?paid=1)
@@ -392,7 +377,7 @@
           const parsed = detectHeaderAndRows(res.data);
           uploadedFiles.push({ name: file.name, headers: parsed.headers, rows: parsed.rows });
           renderFileList();
-          refreshHeaderOptions();
+          refreshColumnSelector();
           document.getElementById("mappingCard").classList.remove("hidden");
         },
         skipEmptyLines: true
@@ -400,21 +385,17 @@
     });
   }
 
+  // Detect the real header row dynamically by finding the first row with the most non-empty cells
   function detectHeaderAndRows(grid) {
-    const keywords = ["date", "description", "amount", "value", "gross", "fee", "net", "debit", "credit", "total", "currency", "unit", "details", "name", "reference", "label"];
     let bestIdx = 0;
     let bestScore = -1;
 
     for (let i = 0; i < Math.min(grid.length, 25); i++) {
       const row = grid[i];
       if (!row || row.length < 2) continue;
-      let score = 0;
-      row.forEach(cell => {
-        const val = String(cell || "").toLowerCase().trim();
-        if (keywords.some(k => new RegExp(`\\b${k}\\b`).test(val))) score += 2;
-      });
-      if (score > bestScore) {
-        bestScore = score;
+      const nonEmpty = row.filter(c => String(c || "").trim() !== "").length;
+      if (nonEmpty > bestScore) {
+        bestScore = nonEmpty;
         bestIdx = i;
       }
     }
@@ -432,7 +413,7 @@
     const list = document.getElementById("fileList");
     list.innerHTML = uploadedFiles.map((f, i) => `
       <div class="file-pill">
-        <span>📄 ${f.name} (${f.rows.length} rows)</span>
+        <span>📄 ${escapeHtml(f.name)} (${f.rows.length} rows)</span>
         <button onclick="removeFile(${i})" title="Remove">×</button>
       </div>
     `).join("");
@@ -444,31 +425,64 @@
     if (!uploadedFiles.length) {
       document.getElementById("mappingCard").classList.add("hidden");
       document.getElementById("previewCard").classList.add("hidden");
+      columnConfig = {};
     } else {
-      refreshHeaderOptions();
+      refreshColumnSelector();
     }
   }
 
-  function refreshHeaderOptions() {
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  function refreshColumnSelector() {
     const headerSet = new Set();
     uploadedFiles.forEach(f => f.headers.forEach(h => headerSet.add(h)));
     rawHeaders = Array.from(headerSet);
 
-    const selects = [
-      { id: "mapDate", match: ["date", "timestamp", "created", "time"] },
-      { id: "mapDesc", match: ["description", "details", "label", "reference", "memo", "name", "item", "narrative"] },
-      { id: "mapAmount", match: ["amount", "value", "gross", "total", "price"] },
-      { id: "mapFee", match: ["fee", "fees", "deduction", "charge", "discount"] },
-      { id: "mapNet", match: ["net", "final", "settlement"] },
-      { id: "mapCurrency", match: ["currency", "curr", "ccy", "unit"] }
-    ];
-
-    selects.forEach(s => {
-      const el = document.getElementById(s.id);
-      el.innerHTML = `<option value="">— None —</option>` + rawHeaders.map(h => `<option value="${h}">${h}</option>`).join("");
-      const found = rawHeaders.find(h => s.match.some(m => h.toLowerCase().includes(m)));
-      if (found) el.value = found;
+    rawHeaders.forEach(h => {
+      if (!columnConfig[h]) {
+        columnConfig[h] = { keep: true, type: "text" };
+      }
     });
+    renderColumnGrid();
+  }
+
+  function renderColumnGrid() {
+    const grid = document.getElementById("columnGrid");
+    grid.innerHTML = rawHeaders.map((h, idx) => {
+      const cfg = columnConfig[h];
+      return `
+        <div class="col-item ${cfg.keep ? "" : "excluded"}" id="colItem-${idx}">
+          <label class="col-check" title="${escapeHtml(h)}">
+            <input type="checkbox" ${cfg.keep ? "checked" : ""} onchange="setColumnKeep(${idx}, this.checked)" />
+            <span>${escapeHtml(h)}</span>
+          </label>
+          <select class="col-type" onchange="setColumnType(${idx}, this.value)" title="Format mode">
+            <option value="text" ${cfg.type === "text" ? "selected" : ""}>Text</option>
+            <option value="number" ${cfg.type === "number" ? "selected" : ""}>Number (0.00)</option>
+          </select>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function setColumnKeep(idx, keep) {
+    const h = rawHeaders[idx];
+    columnConfig[h].keep = keep;
+    document.getElementById(`colItem-${idx}`).classList.toggle("excluded", !keep);
+  }
+
+  function setColumnType(idx, type) {
+    const h = rawHeaders[idx];
+    columnConfig[h].type = type;
+  }
+
+  function toggleAllColumns(keep) {
+    rawHeaders.forEach(h => columnConfig[h].keep = keep);
+    renderColumnGrid();
   }
 
   function parseNumber(val) {
@@ -477,37 +491,33 @@
     const isParenNeg = str.startsWith("(") && str.endsWith(")");
     str = str.replace(/[$,()\s]/g, "");
     const num = parseFloat(str);
-    if (isNaN(num)) return "";
+    if (isNaN(num)) return String(val).trim();
     return Number((isParenNeg ? -Math.abs(num) : num).toFixed(2));
   }
 
   function processData() {
-    const mapDate = document.getElementById("mapDate").value;
-    const mapDesc = document.getElementById("mapDesc").value;
-    const mapAmount = document.getElementById("mapAmount").value;
-    const mapFee = document.getElementById("mapFee").value;
-    const mapNet = document.getElementById("mapNet").value;
-    const mapCurrency = document.getElementById("mapCurrency").value;
+    const selectedCols = rawHeaders.filter(h => columnConfig[h]?.keep);
+    if (!selectedCols.length) {
+      return showToast("Please select at least one column to keep.");
+    }
+
+    const includeSource = document.getElementById("includeSourceFile").checked;
+    activeOutputHeaders = includeSource ? ["SourceFile", ...selectedCols] : [...selectedCols];
 
     cleanedRows = [];
     uploadedFiles.forEach(file => {
       file.rows.forEach(r => {
-        const amt = mapAmount ? parseNumber(r[mapAmount]) : "";
-        const fee = mapFee ? parseNumber(r[mapFee]) : "";
-        let net = mapNet ? parseNumber(r[mapNet]) : "";
-        if (net === "" && amt !== "" && fee !== "") {
-          net = Number((amt + (fee > 0 ? -fee : fee)).toFixed(2));
-        }
-
-        cleanedRows.push({
-          SourceFile: file.name,
-          Date: mapDate ? String(r[mapDate] || "").trim() : "",
-          Description: mapDesc ? String(r[mapDesc] || "").trim() : "",
-          Amount: amt,
-          Fee: fee,
-          Net: net,
-          UnitOrCurrency: mapCurrency ? String(r[mapCurrency] || "").trim() : ""
+        const out = {};
+        if (includeSource) out["SourceFile"] = file.name;
+        selectedCols.forEach(col => {
+          const rawVal = r[col] !== undefined ? r[col] : "";
+          if (columnConfig[col].type === "number") {
+            out[col] = parseNumber(rawVal);
+          } else {
+            out[col] = rawVal === null || rawVal === undefined ? "" : String(rawVal).trim();
+          }
         });
+        cleanedRows.push(out);
       });
     });
 
@@ -517,44 +527,44 @@
   }
 
   function renderPreview() {
-    const totalAmt = cleanedRows.reduce((s, r) => s + (typeof r.Amount === "number" ? r.Amount : 0), 0);
-    const totalFee = cleanedRows.reduce((s, r) => s + (typeof r.Fee === "number" ? r.Fee : 0), 0);
-    const totalNet = cleanedRows.reduce((s, r) => s + (typeof r.Net === "number" ? r.Net : 0), 0);
+    const numericCols = activeOutputHeaders.filter(h => h !== "SourceFile" && columnConfig[h]?.type === "number");
 
-    document.getElementById("statsBar").innerHTML = `
+    let statsHtml = `
       <div class="stat"><div class="stat-label">Total Rows</div><div class="stat-val">${cleanedRows.length}</div></div>
-      <div class="stat"><div class="stat-label">Total Value</div><div class="stat-val">${totalAmt.toFixed(2)}</div></div>
-      <div class="stat"><div class="stat-label">Total Deductions</div><div class="stat-val">${totalFee.toFixed(2)}</div></div>
-      <div class="stat"><div class="stat-label">Net Total</div><div class="stat-val">${totalNet.toFixed(2)}</div></div>
+      <div class="stat"><div class="stat-label">Columns Kept</div><div class="stat-val">${activeOutputHeaders.length}</div></div>
     `;
+    numericCols.slice(0, 3).forEach(col => {
+      const sum = cleanedRows.reduce((s, r) => s + (typeof r[col] === "number" ? r[col] : 0), 0);
+      statsHtml += `<div class="stat"><div class="stat-label">Sum: ${escapeHtml(col)}</div><div class="stat-val">${sum.toFixed(2)}</div></div>`;
+    });
+    document.getElementById("statsBar").innerHTML = statsHtml;
+
+    const thead = document.querySelector("#previewTable thead");
+    thead.innerHTML = `<tr>${activeOutputHeaders.map(h => {
+      const isNum = columnConfig[h]?.type === "number";
+      return `<th class="${isNum ? "num" : ""}">${escapeHtml(h)}</th>`;
+    }).join("")}</tr>`;
 
     const tbody = document.querySelector("#previewTable tbody");
     tbody.innerHTML = cleanedRows.slice(0, 100).map(r => `
-      <tr>
-        <td>${r.SourceFile}</td>
-        <td>${r.Date}</td>
-        <td>${r.Description}</td>
-        <td class="num ${r.Amount < 0 ? 'neg' : r.Amount > 0 ? 'pos' : ''}">${r.Amount === "" ? "" : r.Amount.toFixed(2)}</td>
-        <td class="num">${r.Fee === "" ? "" : r.Fee.toFixed(2)}</td>
-        <td class="num ${r.Net < 0 ? 'neg' : r.Net > 0 ? 'pos' : ''}">${r.Net === "" ? "" : r.Net.toFixed(2)}</td>
-        <td>${r.UnitOrCurrency}</td>
-      </tr>
+      <tr>${activeOutputHeaders.map(h => {
+        const val = r[h];
+        const isNum = typeof val === "number";
+        const cls = isNum ? `num ${val < 0 ? "neg" : val > 0 ? "pos" : ""}` : "";
+        return `<td class="${cls}">${isNum ? val.toFixed(2) : escapeHtml(val)}</td>`;
+      }).join("")}</tr>
     `).join("");
   }
 
   // Templates
   function saveTemplate() {
     requirePro(() => {
-      const name = prompt("Enter a name for this column template (e.g. Monthly Sales Report):");
+      const name = prompt("Enter a name for this column template (e.g. Monthly Export):");
       if (!name) return;
       const templates = JSON.parse(localStorage.getItem("clearrow_templates") || "{}");
       templates[name] = {
-        mapDate: document.getElementById("mapDate").value,
-        mapDesc: document.getElementById("mapDesc").value,
-        mapAmount: document.getElementById("mapAmount").value,
-        mapFee: document.getElementById("mapFee").value,
-        mapNet: document.getElementById("mapNet").value,
-        mapCurrency: document.getElementById("mapCurrency").value
+        includeSourceFile: document.getElementById("includeSourceFile").checked,
+        columns: columnConfig
       };
       localStorage.setItem("clearrow_templates", JSON.stringify(templates));
       loadTemplateDropdown();
@@ -566,7 +576,7 @@
     const sel = document.getElementById("templateSelect");
     const templates = JSON.parse(localStorage.getItem("clearrow_templates") || "{}");
     sel.innerHTML = `<option value="">Load Saved Template...</option>` +
-      Object.keys(templates).map(k => `<option value="${k}">${k}</option>`).join("");
+      Object.keys(templates).map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("");
   }
 
   document.getElementById("templateSelect").addEventListener("change", e => {
@@ -575,10 +585,15 @@
     const templates = JSON.parse(localStorage.getItem("clearrow_templates") || "{}");
     const t = templates[name];
     if (!t) return;
-    Object.keys(t).forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.value = t[id];
-    });
+    if (typeof t.includeSourceFile === "boolean") {
+      document.getElementById("includeSourceFile").checked = t.includeSourceFile;
+    }
+    if (t.columns) {
+      rawHeaders.forEach(h => {
+        if (t.columns[h]) columnConfig[h] = { ...t.columns[h] };
+      });
+      renderColumnGrid();
+    }
     showToast(`Applied template "${name}".`);
   });
 
@@ -586,7 +601,7 @@
   function exportExcel() {
     requirePro(() => {
       const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.json_to_sheet(cleanedRows);
+      const ws = XLSX.utils.json_to_sheet(cleanedRows, { header: activeOutputHeaders });
       XLSX.utils.book_append_sheet(wb, ws, "Cleaned Data");
       XLSX.writeFile(wb, "ClearRow_Export.xlsx");
       showToast("Excel (.xlsx) downloaded!");
@@ -595,7 +610,7 @@
 
   function exportCleanCSV() {
     requirePro(() => {
-      const csv = Papa.unparse(cleanedRows);
+      const csv = Papa.unparse(cleanedRows, { columns: activeOutputHeaders });
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
