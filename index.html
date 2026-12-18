@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TidyCell — Local CSV Cleaner & Merger</title>
+  <title>TidyCell — Local CSV & Excel Cleaner & Merger</title>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
@@ -207,19 +207,19 @@
 <main>
   <section class="hero">
     <h1>Clean & Merge Messy Spreadsheets in Seconds</h1>
-    <p>Built for individuals, teams, and enterprises. Upload any CSV export—sales reports, expenses, payouts, or logs—choose the exact columns to keep, clean numbers automatically, and export spotless Excel or CSV files <strong>100% locally in your browser</strong>.</p>
+    <p>Built for individuals, teams, and enterprises. Upload any CSV, TXT, or Excel export—sales reports, expenses, payouts, or logs—choose the exact columns to keep, clean numbers automatically, and export spotless Excel or CSV files <strong>100% locally in your browser</strong>.</p>
   </section>
 
   <!-- Step 1: Upload -->
   <section class="card">
     <div class="card-header">
-      <div class="card-title"><span class="step-num">1</span> Upload CSV or TXT Files</div>
+      <div class="card-title"><span class="step-num">1</span> Upload CSV, TXT, or Excel Files</div>
       <span style="font-size:0.8rem; color:var(--muted);">Privacy-first: your files never leave your device</span>
     </div>
     <div class="dropzone" id="dropzone">
-      <input type="file" id="fileInput" accept=".csv,.txt" multiple />
+      <input type="file" id="fileInput" accept=".csv,.txt,.xlsx,.xls" multiple />
       <div class="dropzone-icon">📂</div>
-      <p><strong>Click to upload</strong> or drag and drop one or more CSV files</p>
+      <p><strong>Click to upload</strong> or drag and drop CSV, TXT, or Excel (.xlsx, .xls) files</p>
       <p style="font-size:0.8rem; color:var(--muted); margin-top:4px;">Skips blank & junk top rows automatically; keeps your exact column names</p>
     </div>
     <div class="file-list" id="fileList"></div>
@@ -372,21 +372,64 @@
   fileInput.addEventListener("change", e => handleFiles(Array.from(e.target.files)));
 
   function handleFiles(files) {
-    const valid = files.filter(f => f.name.endsWith(".csv") || f.name.endsWith(".txt"));
-    if (!valid.length) return showToast("Please upload CSV or TXT files.");
+    const validExt = [".csv", ".txt", ".xlsx", ".xls"];
+    const valid = files.filter(f => validExt.some(ext => f.name.toLowerCase().endsWith(ext)));
+    if (!valid.length) return showToast("Please upload CSV, TXT, XLSX, or XLS files.");
 
     valid.forEach(file => {
-      Papa.parse(file, {
-        complete: res => {
-          const parsed = detectHeaderAndRows(res.data);
-          uploadedFiles.push({ name: file.name, headers: parsed.headers, rows: parsed.rows });
+      const lowerName = file.name.toLowerCase();
+      if (lowerName.endsWith(".xlsx") || lowerName.endsWith(".xls")) {
+        parseExcelFile(file);
+      } else {
+        Papa.parse(file, {
+          complete: res => {
+            const parsed = detectHeaderAndRows(res.data);
+            uploadedFiles.push({ name: file.name, headers: parsed.headers, rows: parsed.rows });
+            renderFileList();
+            refreshColumnSelector();
+            document.getElementById("mappingCard").classList.remove("hidden");
+          },
+          skipEmptyLines: true
+        });
+      }
+    });
+    fileInput.value = "";
+  }
+
+  function parseExcelFile(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const workbook = XLSX.read(data, { type: "array" });
+
+        let addedSheets = 0;
+        workbook.SheetNames.forEach(sheetName => {
+          const sheet = workbook.Sheets[sheetName];
+          const grid = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", raw: false });
+          const nonEmptyGrid = grid.filter(r => Array.isArray(r) && r.some(c => String(c || "").trim() !== ""));
+          if (!nonEmptyGrid.length) return;
+
+          const parsed = detectHeaderAndRows(nonEmptyGrid);
+          const displayName = workbook.SheetNames.length > 1 ? `${file.name} [${sheetName}]` : file.name;
+          uploadedFiles.push({ name: displayName, headers: parsed.headers, rows: parsed.rows });
+          addedSheets++;
+        });
+
+        if (addedSheets > 0) {
           renderFileList();
           refreshColumnSelector();
           document.getElementById("mappingCard").classList.remove("hidden");
-        },
-        skipEmptyLines: true
-      });
-    });
+          showToast(`Loaded ${addedSheets} sheet(s) from ${file.name}.`);
+        } else {
+          showToast(`No data rows found in ${file.name}.`);
+        }
+      } catch (err) {
+        console.error(err);
+        showToast(`Could not read Excel file: ${file.name}`);
+      }
+    };
+    reader.readAsArrayBuffer(file);
   }
 
   // Detect the real header row dynamically by finding the first row with the most non-empty cells
